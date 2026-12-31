@@ -22,15 +22,39 @@ function fondo(e, f) { e.style.backgroundImage = f ? 'url(' + f.datos + ')' : ''
 function pintarFicha() {
   fondo($('marcoFoto'), foto); $('textoFoto').hidden = $('textoFoto2').hidden = !!foto; $('nombre').value = nombre;
 }
+var normal = '', recortada = null, decorado = Math.floor(Math.random() * Recorte.fondos), turno = 0;
+function comprimir(c) { var q = .8, d; do { d = c.toDataURL('image/jpeg', q); q -= .1; } while (d.length > 48000 && q > .2); return d; }
+function usar(datos) {
+  foto = { id: nuevoId(), datos: datos }; pintarFicha();
+  // Si ya ha entrado cuando termina el recorte, se actualiza sola.
+  if ($('ficha').hidden) { guardar('foto', foto); fondo($('miFoto'), foto); mandarFoto(); }
+}
+function botonesFoto(estado) { // 'nada', 'recortando', 'recortada', 'normal'
+  $('estadoFoto').hidden = estado !== 'recortando'; $('ajustes').hidden = !recortada;
+  $('otroFondo').hidden = estado !== 'recortada'; $('conRecorte').textContent = estado === 'recortada' ? 'Sin recorte' : 'Con recorte';
+}
+$('otroFondo').onclick = function () { decorado++; usar(comprimir(Recorte.montar(recortada, decorado))); };
+$('conRecorte').onclick = function () {
+  if (this.textContent === 'Sin recorte') { usar(normal); botonesFoto('normal'); }
+  else { usar(comprimir(Recorte.montar(recortada, decorado))); botonesFoto('recortada'); }
+};
 $('foto').onchange = function () {
   var a = this.files[0], entrada = this; if (!a) return;
-  var u = URL.createObjectURL(a), im = new Image();
+  var u = URL.createObjectURL(a), im = new Image(), t = ++turno;
   im.onload = function () {
     // Recorte vertical 3:4, algo por encima del centro, donde suele estar la cara.
     var W = 300, H = 400, s = Math.max(W / im.naturalWidth, H / im.naturalHeight), c = document.createElement('canvas'); c.width = W; c.height = H;
     c.getContext('2d').drawImage(im, (W - im.naturalWidth * s) / 2, (H - im.naturalHeight * s) * .4, im.naturalWidth * s, im.naturalHeight * s);
-    var q = .75, d; do { d = c.toDataURL('image/jpeg', q); q -= .1; } while (d.length > 48000 && q > .2);
-    foto = { id: nuevoId(), datos: d }; URL.revokeObjectURL(u); entrada.value = ''; pintarFicha();
+    recortada = null; normal = comprimir(c); entrada.value = ''; usar(normal); botonesFoto('recortando');
+    // La foto normal ya vale; el recorte la sustituye si llega.
+    var limite = new Promise(function (_, no) { setTimeout(no, 40000, new Error('tarda demasiado')); });
+    setTimeout(function () {
+      Promise.race([Recorte.persona(im), limite]).then(function (p) {
+        if (t !== turno) return;
+        if (!p) { botonesFoto('normal'); return; }
+        recortada = p; usar(comprimir(Recorte.montar(p, decorado))); botonesFoto('recortada');
+      }).catch(function (e) { console.warn(e); if (t === turno) botonesFoto('normal'); }).then(function () { URL.revokeObjectURL(u); });
+    }, 60);
   };
   im.onerror = function () { decir('No he podido abrir esa foto. Prueba con otra.', 5000); URL.revokeObjectURL(u); entrada.value = ''; };
   im.src = u;
@@ -123,5 +147,5 @@ $('pegar').onclick = function () {
   });
 };
 pintarLista(); pintarMias(); pintarFicha();
-if (!clave) ver('sinqr'); else if (foto && nombre) entrar(); else ver('ficha');
+if (!clave) ver('sinqr'); else if (foto && nombre) entrar(); else { ver('ficha'); Recorte.preparar().catch(function () {}); }
 addEventListener('hashchange', function () { location.reload(); });

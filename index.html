@@ -1,11 +1,13 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>La ruleta del karaoke</title><link rel="stylesheet" href="lib/base.css?v=4"></head><body>
+<title>La ruleta del karaoke</title><link rel="stylesheet" href="lib/base.css?v=5"></head><body>
 <main class="movil">
 <header class="cabeza"><h1 class="pega logo"><span class="tocho">La ruleta del</span> <em class="guion">Karaoke</em></h1></header>
 <div id="aviso" class="aviso" role="status" hidden></div>
 <section id="sinqr" hidden><h2>Escanea el QR de la tele</h2><p class="nota">Abre la cámara del móvil y apunta al código. Así entras en la fiesta.</p></section>
 <section id="ficha" hidden>
 <label class="foto" id="marcoFoto"><b id="textoFoto">Sube tu foto</b><span id="textoFoto2">Hazte una o elígela del carrete</span><input id="foto" type="file" accept="image/*" aria-label="Tu foto"></label>
+<p id="estadoFoto" class="nota centro" role="status" hidden>Recortándote para el plató… Puedes ir poniendo tu nombre.</p>
+<div id="ajustes" class="botones" hidden><button id="otroFondo" class="sec">Otro fondo</button><button id="conRecorte" class="sec">Sin recorte</button></div>
 <label for="nombre">Tu nombre</label><input id="nombre" maxlength="18" autocomplete="given-name" placeholder="Nombre, pareja o grupo">
 <button id="entrar" class="entero">Entrar y elegir canción</button>
 <p class="nota">Tu foto sale en la tele. Viaja cifrada y se guarda solo en tu móvil y en la tele.</p>
@@ -21,4 +23,4 @@
 <button id="pegar" class="entero">Pedir esta canción</button></details>
 <div id="lista"></div></section>
 </main>
-<script src="lib/mqtt.min.js?v=4"></script><script src="lib/red.js?v=4"></script><script src="canciones.js?v=4"></script><script src="invitado.js?v=4"></script></body></html>
+<script src="lib/mqtt.min.js?v=5"></script><script src="lib/red.js?v=5"></script><script src="canciones.js?v=5"></script><script src="recorte.js?v=5"></script><script src="invitado.js?v=5"></script></body></html>
