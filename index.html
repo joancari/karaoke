@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Pide tu canción</title><link rel="stylesheet" href="lib/base.css"></head><body>
+<main class="movil">
+<h1>Pide tu canción</h1>
+<p class="nota">Entra en la ruleta de la tele. Si sale la tuya, coges el micro.</p>
+<div id="aviso" class="aviso" role="status" hidden></div>
+<label for="nombre">Tu nombre</label><input id="nombre" maxlength="24" autocomplete="given-name" placeholder="Nombre, pareja o grupo">
+<section id="mias" hidden><h2>Tus canciones</h2><div id="listaMias"></div></section>
+<label for="buscar">Busca una canción</label><input id="buscar" type="search" autocomplete="off" placeholder="Título o artista">
+<details id="otra"><summary>¿No está en la lista? Pega un enlace</summary>
+<p class="nota">Búscala en YouTube con la palabra «karaoke», pulsa Compartir, copia el enlace y pégalo aquí.</p>
+<label for="enlace">Enlace de YouTube</label><input id="enlace" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…">
+<label for="titulo">Título (opcional)</label><input id="titulo" maxlength="60" autocomplete="off">
+<button id="pegar" style="width:100%;margin-top:14px">Pedir esta canción</button>
+</details>
+<div id="lista"></div>
+</main>
+<script src="lib/mqtt.min.js"></script><script src="lib/red.js"></script><script src="canciones.js"></script><script src="invitado.js"></script></body></html>

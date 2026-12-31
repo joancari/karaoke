@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Mando del karaoke</title><link rel="stylesheet" href="../lib/base.css"></head><body>
+<main class="movil"><h1>Mando</h1><p id="que" class="nota" role="status">Buscando la tele…</p>
+<div class="botones"><button class="ancho" data-c="girar">Girar la ruleta</button>
+<button data-c="pausa" class="sec">Pausa / seguir</button><button data-c="saltar" class="sec">Saltar canción</button>
+<button data-c="auto" id="auto" class="sec" style="grid-column:1/-1">Giro automático</button></div>
+<h2 id="cuantas">En la ruleta</h2><div id="cola"></div></main>
+<script src="../lib/mqtt.min.js"></script><script src="../lib/red.js"></script><script>
+var $ = function (i) { return document.getElementById(i); }, estado = null, clave = location.hash.slice(1) || leer('clave', '');
+if (clave) guardar('clave', clave);
+var red = conectar('estado', function (e) { if (e.n && (!estado || e.n >= estado.n)) { estado = e; pintar(); } },
+  function (ok) { if (!ok) $('que').textContent = 'Sin conexión, reintentando…'; else if (estado) pintar(); });
+function mandar(c, id) { red.enviar('pedir', { t: 'mando', mid: nuevoId(), clave: clave, c: c, id: id }); }
+document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { mandar(b.dataset.c); }; });
+function pintar() {
+  var a = estado.ahora;
+  $('que').textContent = !clave ? 'Falta la clave: abre el enlace completo del mando.' : a ? a.nombre + ': ' + a.cancion : estado.modo === 'girando' ? 'Girando…' : 'Esperando el próximo giro';
+  $('auto').textContent = 'Giro automático: ' + (estado.auto ? 'sí' : 'no');
+  $('cuantas').textContent = 'En la ruleta: ' + estado.cola.length;
+  $('cola').textContent = '';
+  estado.cola.forEach(function (p) {
+    var f = el('div', 'fila'), d = el('div'), b = el('button', 'sec', 'Quitar');
+    d.appendChild(el('b', '', p.nombre)); d.appendChild(el('span', '', p.cancion));
+    b.onclick = function () { mandar('quitar', p.id); }; f.appendChild(d); f.appendChild(b); $('cola').appendChild(f);
+  });
+}
+</script></body></html>
