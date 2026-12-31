@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 19, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 20, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -33,7 +33,8 @@ function darLlave() {
   }).then(function (x) { return { sobre: b64(x[0]), pub: { kty: 'EC', crv: 'P-256', x: x[1].x, y: x[1].y } }; });
   sobre.then(function (x) { if (!dormida) red.claro('llave', { tele: tele, n: Date.now(), sobre: x.sobre, pub: x.pub }); }).catch(function (e) { console.error(e); });
 }
-llegada.forEach(cargar);
+// Una tele con la página antigua guardaba las cabezas nuevas como recorte sin cuerpo: se vuelven a pedir al móvil.
+llegada.forEach(function (k) { if (fotos[k].c === 1) fotos[k].id += '~'; cargar(k); });
 var local = leer('tele', null); if (local) recuperar(local);
 
 function valida(p) {
@@ -101,10 +102,27 @@ function cargar(dev) {
   var F = fotos[dev], i = new Image();
   i.onload = function () {
     if (fotos[dev] !== F) return;
-    var p = F.c ? Caras.desempaquetar(i) : null; personas[dev] = p; cabezas[dev] = p && F.c > 1 ? soloCabeza(p, F.c === 3) : null;
+    var p = F.c ? Caras.desempaquetar(i) : null; if (F.c === 1 && esMuneca(p)) F.c = 3;
+    personas[dev] = p; cabezas[dev] = p && F.c > 1 ? soloCabeza(p, F.c === 3) : null;
+    if (!cabezas[dev]) calva.then(function (b) { if (b && fotos[dev] === F) { cabezas[dev] = soloCabeza(cabezaDe(b, p || i, !!p), true); sentar(); apuntados(); } });
     (p ? (F.c === 3 ? Caras.vestir(p) : Promise.resolve(p)).then(function (q) { return Caras.montar(q, F.d); }) : Promise.resolve(i)).then(function (c) { if (fotos[dev] === F) { imagenes[dev] = c; if (modo === 'espera') dibujar(); sentar(); apuntados(); } });
   };
   i.src = F.datos;
+}
+// Sin óvalo también hay muñeco entero: la foto se pone en la cara de una cabeza neutra.
+var calva = new Promise(function (si) { var b = new Image(); b.onload = function () { si(b); }; b.onerror = function () { si(null); }; b.src = '../img/pelo/cabeza.webp?v=19'; });
+function esMuneca(p) { var a = function (y) { return p.getContext('2d').getImageData(150, y, 1, 1).data[3]; }; return a(375) > 200 && a(398) < 60; }
+function cabezaDe(b, im, recorte) {
+  var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, cx = w / 2, cy = h * .42, rx = Math.min(w, h) * .25;
+  if (recorte) { // el recorte lleva la coronilla en y=60; el ancho de la cabeza se mide justo debajo
+    var d = im.getContext('2d').getImageData(0, 0, w, h).data, L = [];
+    for (var y = 80; y < 140; y += 4) { var m = 0; for (var i = 0; i < w; i++) if (d[(y * w + i) * 4 + 3] > 128) m++; if (m) L.push(m); }
+    L.sort(function (q, r) { return q - r; }); rx = Math.max(30, Math.min(110, (L[L.length >> 1] || 120) * .46)); cy = 60 + rx * 1.5;
+  }
+  var o = Caras.lienzo(300, 400), c = o.getContext('2d'), k = Caras.lienzo(300, 400), x = k.getContext('2d'), s = 75 / rx;
+  c.drawImage(b, 0, 0, 300, 400); x.drawImage(im, 150 - cx * s, 193 - cy * s, w * s, h * s);
+  x.globalCompositeOperation = 'destination-in'; x.translate(150, 193); x.scale(75, 97); var g = x.createRadialGradient(0, 0, .84, 0, 0, 1); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-3, -3, 6, 6);
+  c.drawImage(k, 0, 0); return o;
 }
 var pendCaras = 0;
 function publicarCaras() {
@@ -335,8 +353,18 @@ function esperar() {
     cuenta = ESPERA;
     (function tic() { pintarCuenta(); luego(function () { cuenta--; if (cuenta > 0) tic(); else girar(); }, 1000); })();
   }
-  pintarCuenta(); (cola.length ? $('girar') : document.body).focus();
+  pintarCuenta(); (cola.length ? $('girar') : document.body).focus(); alDia();
 }
+// Entre canciones, si hay una versión nueva publicada, la tele se recarga sola y sigue donde estaba.
+function alDia() {
+  if (modo !== 'espera' || dormida || !empezado) return;
+  fetch('../version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+    t = t.trim(); if (!/^\d+$/.test(t) || +t <= VERSION || modo !== 'espera' || presentando || dormida || location.search.indexOf('v=' + t) >= 0) return;
+    publicar(); try { sessionStorage.setItem('sigue', '1'); } catch (e) {}
+    location.replace(location.pathname + '?v=' + t + (/[?&]info/.test(location.search) ? '&info' : ''));
+  }).catch(function () {});
+}
+setInterval(alDia, 60000);
 // Si la tele no llega a 26 imágenes por segundo, los muñecos se quedan quietos.
 function medir() {
   if (document.body.classList.contains('quieto')) return;
@@ -434,27 +462,56 @@ function cantar(p) {
   $('cantaNombre').textContent = quien(p); $('cantaCancion').textContent = p.cancion;
   $('cantaFoto').textContent = ''; [p.dev, p.con].forEach(function (d) { if (d) $('cantaFoto').appendChild(figura(d)); }); publicar(); $('seguir').focus();
   if (ytListo) yt.loadVideoById(suena); else crearPlayer(suena);
-  luego(function () { if (!sonando()) $('pista').textContent = 'Si no arranca, pulsa Seguir o Cortar'; }, 12000);
+  vigilar();
 }
 function sonando() { try { return yt.getPlayerState() === 1; } catch (e) { return false; } }
+// Vigila el vídeo: si el navegador exige un OK se avisa en grande, y nunca se salta la canción por estar parada.
+// En TV Bro arranca solo con Ajustes > Sitios > Reproducción automática.
+var reintento = '', pulsoYT = 0, arrancado = false, bloqueo = false, mudo = 0, parada = false, regYT = [];
+function apunta(t) { regYT.push(t); regYT = regYT.slice(-10); if (!$('info').hidden) informe(); }
+function pide(f, a, b) { try { return yt[f] ? yt[f](a, b) : undefined; } catch (e) { apunta(f + ' falla'); } }
+function sinSubtitulos() { pide('unloadModule', 'captions'); pide('unloadModule', 'cc'); pide('setOption', 'captions', 'track', {}); }
+function avisoOK(t) { $('avisoOK').textContent = t || ''; $('avisoOK').hidden = !t; }
+function vigilar() {
+  clearInterval(pulsoYT); arrancado = bloqueo = parada = false; mudo = 0; avisoOK(''); regYT = []; var n = 0, espera = 0;
+  var fin = 0;
+  pulsoYT = setInterval(function () {
+    if (modo !== 'canta') { clearInterval(pulsoYT); avisoOK(''); return; }
+    n++; if (!ytListo) { if (n > 24) avisoOK('YouTube tarda en cargar. Si no sale, pulsa Cortar en el mando del móvil'); return; }
+    var e = pide('getPlayerState'), callado = pide('isMuted') === true;
+    if (e === 1) {
+      espera = fin = 0;
+      if (callado) { mudo++; if (mudo <= 3) { pide('unMute'); pide('setVolume', 100); apunta('subo el sonido'); } else avisoOK('Está sin sonido: pulsa OK encima del vídeo y sube el volumen'); }
+      else if (!arrancado || !$('avisoOK').hidden) { arrancado = true; avisoOK(''); apunta('suena'); }
+      if (n % 4 === 0 && n < 60) sinSubtitulos();
+    } else if (e === 0 && arrancado) { if (++fin >= 2) { clearInterval(pulsoYT); apunta('acaba'); terminar(true); } }
+    else if (e === 3) espera = 0;
+    else if (!arrancado && !parada) {
+      espera++;
+      if (bloqueo || espera >= 14) avisoOK('Si está parado, pulsa OK encima del vídeo');
+    }
+  }, 500);
+}
 function crearPlayer(vid) {
   if (!window.YT || !YT.Player) { luego(function () { if (modo === 'canta') crearPlayer(suena); }, 500); return; }
   if (yt) { luego(function () { if (modo === 'canta' && ytListo) yt.loadVideoById(suena); }, 1500); return; }
   yt = new YT.Player('yt', {
     videoId: vid, width: '100%', height: '100%', playerVars: { autoplay: 1, rel: 0, playsinline: 1, iv_load_policy: 3, origin: location.origin },
     events: {
-      onReady: function () { ytListo = true; if (modo === 'canta') { if (suena !== vid) yt.loadVideoById(suena); else yt.playVideo(); } else yt.stopVideo(); },
+      onReady: function () { ytListo = true; apunta('listo'); if (modo === 'canta') { if (suena !== vid) yt.loadVideoById(suena); else yt.playVideo(); } else yt.stopVideo(); },
+      onAutoplayBlocked: function () { bloqueo = true; apunta('bloqueado por el navegador'); },
+      onApiChange: sinSubtitulos,
       onStateChange: function (e) {
+        apunta('estado ' + e.data); if (e.data === 1) sinSubtitulos();
         if (modo !== 'canta') return;
-        if (e.data === 0) terminar(true);
         if (e.data === 1) { $('seguir').textContent = 'Pausa'; pintarCuenta(); }
         if (e.data === 2) { $('seguir').textContent = 'Seguir'; }
       },
-      onError: function () { if (modo !== 'canta') return; if (reserva.length) { suena = reserva.shift(); yt.loadVideoById(suena); } else { toast('YouTube no deja poner ese vídeo aquí. ' + ahora.nombre + ', elige otra versión.'); terminar(); } }
+      onError: function (e) { apunta('error ' + (e && e.data)); if (modo !== 'canta') return; if (e && e.data === 5 && reintento !== suena) { reintento = suena; yt.loadVideoById(suena); return; } if (reserva.length) { suena = reserva.shift(); yt.loadVideoById(suena); vigilar(); } else { toast('YouTube no deja poner ese vídeo aquí. ' + ahora.nombre + ', elige otra versión.'); terminar(); } }
     }
   });
 }
-function pausa() { if (modo !== 'canta' || !ytListo) return; if (sonando()) yt.pauseVideo(); else yt.playVideo(); }
+function pausa() { if (modo !== 'canta' || !ytListo) return; if (sonando()) { parada = true; yt.pauseVideo(); } else { parada = false; yt.playVideo(); } }
 // Si la canción acaba sola, el público aplaude; si se salta, se vuelve sin más.
 function terminar(entera) {
   if (modo === 'aplauso') { esperar(); publicar(); return; }
@@ -510,7 +567,7 @@ $('girar').onclick = girar;
 // Algunos navegadores de tele mueven un cursor: OK en cualquier punto del plató también vale.
 document.addEventListener('click', function (e) { if (e.target.closest('button')) return; pulsar(); });
 function pulsar() { if (modo === 'espera') girar(); else if (modo === 'sala' || modo === 'telon') inicio(); else if (modo === 'cabecera') finCabecera(); }
- $('saltar').onclick = function () { terminar(); }; $('seguir').onclick = pausa;
+ $('seguir').onclick = pausa;
 function despierta() { try { navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {} }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && modo !== 'inicio') despierta(); });
 document.addEventListener('keydown', function (e) {
@@ -539,7 +596,7 @@ function encajar() {
 }
 function informe() {
   var d = document.documentElement, v = window.visualViewport || {};
-  $('info').textContent = 'versión ' + VERSION + '\nventana ' + innerWidth + ' x ' + innerHeight + '\npágina ' + d.clientWidth + ' x ' + d.clientHeight + '\nvisible ' + Math.round(v.width) + ' x ' + Math.round(v.height) + ' (zoom ' + (v.scale || 1).toFixed(2) + ')\npantalla ' + screen.width + ' x ' + screen.height + ', densidad ' + devicePixelRatio + '\nescenario ' + $('escena').style.transform + '\n' + (document.body.classList.contains('quieto') ? 'animación reducida' : 'animación completa') + '\n' + navigator.userAgent;
+  $('info').textContent = 'versión ' + VERSION + '\nventana ' + innerWidth + ' x ' + innerHeight + '\npágina ' + d.clientWidth + ' x ' + d.clientHeight + '\nvisible ' + Math.round(v.width) + ' x ' + Math.round(v.height) + ' (zoom ' + (v.scale || 1).toFixed(2) + ')\npantalla ' + screen.width + ' x ' + screen.height + ', densidad ' + devicePixelRatio + '\nescenario ' + $('escena').style.transform + '\n' + (document.body.classList.contains('quieto') ? 'animación reducida' : 'animación completa') + '\nvídeo: ' + (regYT.join(', ') || 'sin abrir') + (ytListo && pide('isMuted') ? ' (sin sonido)' : '') + '\n' + navigator.userAgent;
 }
 if (/[?&]info/.test(location.search)) $('info').hidden = false;
 if (window.visualViewport) visualViewport.addEventListener('resize', encajar);
@@ -549,3 +606,10 @@ fetch('../version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) {
   t = t.trim(); if (/^\d+$/.test(t) && +t > VERSION && modo === 'inicio' && location.search.indexOf('v=' + t) < 0) location.replace(location.pathname + '?v=' + t + (/[?&]info/.test(location.search) ? '&info' : ''));
 }).catch(function () {});
 addEventListener('resize', encajar); encajar(); sentar(); $('empezar').focus();
+// Tras actualizarse sola no hace falta otro OK, salvo que el navegador lo exija para el sonido.
+try {
+  if (sessionStorage.getItem('sigue')) {
+    sessionStorage.removeItem('sigue'); var prueba = new (window.AudioContext || window.webkitAudioContext)();
+    setTimeout(function () { var va = prueba.state === 'running'; prueba.close(); if (va && modo === 'inicio' && empezado) $('empezar').click(); }, 900);
+  }
+} catch (e) {}

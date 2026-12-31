@@ -5,15 +5,15 @@ var Personaje = (function () {
   var PELOS = [['corto', 'Corto'], ['rizado', 'Rizado'], ['flequillo', 'Con flequillo'], ['larga', 'Largo'], ['mono', 'Moño'], ['trenzas', 'Trenzas'], ['cresta', 'Cresta'], ['', 'Sin pelo']];
   var COLORES = [['Negro', '#1b1513'], ['Castaño', '#5b3420'], ['Castaño claro', '#96643a'], ['Rubio', '#e3b04b'], ['Pelirrojo', '#c0522a'], ['Canoso', '#c9ccd2'], ['Rosa', '#ec5aa6'], ['Azul', '#2f7fe0']];
   // Encuadre fijo que espera la tele: 300x400, óvalo de la cara centrado en (150,194). La foto guardada tiene el óvalo en el centro, con 100 px de radio.
-  var CX = 150, CY = 193, RX = 75, RY = 97, CRU = [400, 520], capas = {};
+  var CX = 150, CY = 193, RX = 79, RY = 101, CRU = [400, 520], capas = {};
   function capa(n) {
     capas[n] = capas[n] || new Promise(function (si, no) { var i = new Image(); i.onload = function () { si(i); }; i.onerror = function () { delete capas[n]; no(new Error('capa ' + n)); }; i.src = 'img/pelo/' + n + '.webp?v=19'; });
     return capas[n];
   }
   function tinte(im, color, w, h, luz) {
     var c = Caras.lienzo(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h);
-    var d = x.getImageData(0, 0, w, h), p = d.data, R = [1, 3, 5].map(function (i) { return parseInt(color.substr(i, 2), 16); }), br = 115 * (1 - (R[0] + R[1] + R[2]) / 1100);
-    for (var i = 0; i < p.length; i += 4) if (p[i + 3]) { var L = p[i + 1] / 255, m = Math.min(1.12, L / .93), e = Math.max(0, L - .86) * br; if (luz) luz[i >> 2] = Math.max(.55, Math.min(1.06, L / .84)); for (var k = 0; k < 3; k++) p[i + k] = R[k] * m + e; }
+    var d = x.getImageData(0, 0, w, h), p = d.data, R = [1, 3, 5].map(function (i) { return parseInt(color.substr(i, 2), 16); }), br = (luz ? 45 : 115) * (1 - (R[0] + R[1] + R[2]) / 1100);
+    for (var i = 0; i < p.length; i += 4) if (p[i + 3]) { var L = p[i + 1] / 255, m = luz ? Math.min(1, .16 + L / 1.12) : Math.min(1.12, L / .93), e = Math.max(0, L - .86) * br; if (luz) luz[i >> 2] = Math.max(.55, Math.min(1.06, L / .84)); for (var k = 0; k < 3; k++) p[i + k] = R[k] * m + e; }
     x.putImageData(d, 0, 0); return c;
   }
   // K: escala (1 para enviar, 2 para enseñar en el móvil)
@@ -26,7 +26,7 @@ var Personaje = (function () {
         // borde suavizado y el mismo volumen que la cabeza
         var d = g.getImageData(0, 0, w, h), p = d.data;
         for (var y = 0; y < h; y++) for (var i = 0; i < w; i++) {
-          var n = (y * w + i) * 4, a = Math.hypot((i / K - CX) / RX, (y / K - CY) / RY), t = Math.max(0, Math.min(1, (1 - a) / .15)), l = luz[n >> 2] || 1; l = 1 + (l - 1) * Math.min(1, a * a * 1.2);
+          var n = (y * w + i) * 4, a = Math.hypot((i / K - CX) / RX, (y / K - CY) / RY), t = Math.max(0, Math.min(1, (1 - a) / .3)), l = luz[n >> 2] || 1; l = 1 + (l - 1) * Math.min(1, a * a * 1.2);
           p[n] *= l; p[n + 1] *= l; p[n + 2] *= l; p[n + 3] = p[n + 3] * t * t * (3 - 2 * t);
         }
         g.putImageData(d, 0, 0); x.drawImage(c, 0, 0);
