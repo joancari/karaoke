@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var ESPERA = 20, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
 
