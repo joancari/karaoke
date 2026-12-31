@@ -113,14 +113,24 @@ function figura(dev) {
 }
 /* ---------- butacas ---------- */
 function manos() { var m = el('div', 'manos'); m.appendChild(el('i')); m.appendChild(el('i')); m.style.setProperty('--r', (.2 + Math.random() * .12).toFixed(2) + 's'); m.style.setProperty('--d', (-Math.random()).toFixed(2) + 's'); return m; }
+// Dos filas al tresbolillo: la mitad (o una más) delante y el resto detrás, más arriba. Se llenan del centro hacia fuera.
+function plazas(total) {
+  var F = Math.ceil(total / 2), paso = Math.min(330, 1800 / (total % 2 ? F : F + .5)), x0 = 960 - paso * ((total % 2 ? F : F + .5) - 1) / 2, P = [];
+  for (var i = F; i < total; i++) P.push({ x: x0 + paso * (i - F + .5), atras: true });
+  for (i = 0; i < F; i++) P.push({ x: x0 + paso * i });
+  P.forEach(function (p, i) { p.i = i; p.w = paso * .83; });
+  P.slice().sort(function (a, b) { return Math.abs(a.x - 960) - Math.abs(b.x - 960) || a.x - b.x; }).forEach(function (p, k) { p.turno = k; });
+  return P;
+}
 function sentar() {
-  var g = $('gradas'), plazas = Math.max(9, Math.min(14, llegada.length)), sitio = []; llegada.forEach(function (k, i) { sitio[i % 14] = k; }); g.style.setProperty('--n', plazas);
-  while (g.children.length > plazas) g.removeChild(g.lastChild);
-  while (g.children.length < plazas) { var s = el('div', 'silla'); s.appendChild(el('i', 'butaca')); s.appendChild(el('div', 'ocupante')); s.appendChild(el('b', 'chapa')); s.appendChild(manos()); g.appendChild(s); }
-  Array.prototype.forEach.call(g.children, function (s, i) {
-    // se llenan del centro hacia fuera
-    var k = Math.floor(plazas / 2) - i, turno = k >= 0 ? k * 2 : -k * 2 - 1, dev = sitio[turno], o = s.children[1], F = dev && fotos[dev], fuera = dev && entradas.indexOf(dev) >= 0;
+  var g = $('gradas'), P = plazas(Math.max(9, Math.min(14, llegada.length))), sitio = []; llegada.forEach(function (k, i) { sitio[i % 14] = k; });
+  g.style.setProperty('--w', P[0].w + 'px');
+  while (g.children.length > P.length) g.removeChild(g.lastChild);
+  while (g.children.length < P.length) { var s = el('div', 'silla'); s.appendChild(el('i', 'butaca')); s.appendChild(el('div', 'ocupante')); s.appendChild(el('b', 'chapa')); s.appendChild(manos()); g.appendChild(s); }
+  P.forEach(function (p, i) {
+    var s = g.children[i], dev = sitio[p.turno], o = s.children[1], F = dev && fotos[dev], fuera = dev && entradas.indexOf(dev) >= 0;
     var sello = F && imagenes[dev] ? dev + F.id : ''; s.dataset.dev = dev || '';
+    s.style.left = p.x + 'px'; s.style.setProperty('--w', p.w + 'px'); s.classList.toggle('atras', !!p.atras);
     if (o.dataset.sello !== sello) { o.dataset.sello = sello; o.textContent = ''; if (sello) o.appendChild(figura(dev)); }
     s.classList.toggle('vacia', !sello || fuera); s.children[2].textContent = F && !fuera ? F.n : '';
   });
@@ -131,7 +141,7 @@ function entrar() {
   var dev = entradas[0], s = Array.prototype.filter.call($('gradas').children, function (x) { return x.dataset.dev === dev; })[0];
   if (!s) { entradas.shift(); entrar(); return; }
   if (!imagenes[dev]) return; // cargar() vuelve a llamar
-  entrando = true; var o = s.children[1], pasos = 1920 - s.offsetLeft, dur = 1100 + pasos * .9;
+  entrando = true; var o = s.children[1], pasos = 2080 - s.offsetLeft, dur = 1100 + pasos * .9;
   o.style.setProperty('--desde', pasos + 'px'); o.style.setProperty('--dur', dur + 'ms');
   s.classList.remove('vacia'); s.classList.add('entrando'); toast(fotos[dev].n + ' ya está en el plató');
   aplauso(dur / 1000 + 1, .35);

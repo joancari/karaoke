@@ -22,17 +22,22 @@ button:focus{outline:4px solid #ffc27a;outline-offset:5px}
 svg{display:block;width:100%;height:100%}
 #entrada p{font-family:var(--epoca);font-weight:900;font-size:33px;line-height:1.15;margin-top:18px}
 /* público */
-#gradas{left:0;top:600px;width:1920px;height:300px;display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,1fr))}
-.silla{position:relative}
-.butaca{position:absolute;left:50%;bottom:-60px;width:176px;height:224px;margin-left:-88px;background:url(../img/butaca.webp) center/contain no-repeat}
-.ocupante{position:absolute;left:50%;bottom:0;width:214px;height:285px;margin-left:-107px;z-index:1}
+#gradas{left:0;top:0;width:1920px;height:896px}
+/* escalón de la fila de atrás */
+#gradas:before{content:"";position:absolute;left:0;right:0;top:calc(882px - var(--w)*.62);bottom:0;background:linear-gradient(#0000,#0006),url(../img/plato.jpg?v=8) 0 -904px/1920px 1080px;filter:brightness(.62);z-index:1}
+.silla{--alto:calc(var(--w)*1.3333);position:absolute;bottom:0;width:0}
+.atras{bottom:calc(var(--w)*.62)}
+.butaca{position:absolute;left:calc(var(--w)*-.41);bottom:calc(var(--w)*-.28);width:calc(var(--w)*.82);height:calc(var(--w)*1.05);background:url(../img/butaca.webp) center/contain no-repeat;z-index:2}
+.ocupante{position:absolute;left:calc(var(--w)*-.5);bottom:0;width:var(--w);height:var(--alto);z-index:2}
+.atras .butaca,.atras .ocupante{z-index:0}
 .figura{position:absolute;left:0;bottom:0;width:100%;height:100%;display:block}
 .figura.cuadro{left:12%;bottom:4%;width:76%;height:76%;border-radius:4px;box-shadow:0 0 0 5px var(--crema)}
+.atras .figura.cuadro{bottom:19%}
 .vacia .ocupante,.vacia .butaca,.fuera .ocupante,.fuera .butaca{visibility:hidden}
-.chapa{position:absolute;left:50%;top:332px;transform:translateX(-50%);max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--epoca);font-weight:900;font-size:26px;line-height:1.3;z-index:5;padding:6px 18px 8px;border-radius:8px;background:var(--crema);color:var(--burdeos);box-shadow:0 4px 8px #0009}
+.chapa{position:absolute;left:0;top:32px;transform:translateX(-50%);max-width:calc(var(--w)*1.1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--epoca);font-weight:900;font-size:26px;line-height:1.3;z-index:5;padding:6px 18px 8px;border-radius:8px;background:var(--crema);color:var(--burdeos);box-shadow:0 4px 8px #0009}
+.atras .chapa{top:auto;bottom:calc(var(--alto)*.25);max-width:calc(var(--w)*.8);z-index:3}
 .chapa:empty{display:none}
 #mesa{left:0;top:896px;width:1920px;height:184px;background:url(../img/plato.jpg?v=8) 0 -896px/1920px 1080px;z-index:4;pointer-events:none}
-.entrando .ocupante,.sentandose .ocupante{z-index:2}
 .entrando .ocupante{animation:pasea var(--dur) linear}
 .entrando .figura{animation:bota .42s ease-in-out infinite alternate}
 .sentandose .ocupante{animation:sienta .6s cubic-bezier(.3,1.5,.5,1)}
@@ -40,7 +45,8 @@ svg{display:block;width:100%;height:100%}
 @keyframes bota{from{transform:translateY(5px) rotate(-1.6deg)}to{transform:translateY(-9px) rotate(1.6deg)}}
 @keyframes sienta{from{transform:translateY(-54px)}to{transform:none}}
 /* aplauso */
-.manos{position:absolute;left:50%;bottom:4px;width:128px;height:96px;margin-left:-64px;z-index:3;display:none}
+.atras .manos{bottom:calc(var(--alto)*.17);--k:1.05}
+.manos{position:absolute;left:0;bottom:4px;transform:scale(calc(var(--k,1.25)));transform-origin:50% 100%;width:128px;height:96px;margin-left:-64px;z-index:3;display:none}
 .manos i{position:absolute;bottom:0;left:22px;width:62px;height:90px;background:url(../img/mano.svg) center/contain no-repeat;transform-origin:50% 100%;animation:palma var(--r) ease-in-out var(--d) infinite alternate}
 .manos i+i{left:auto;right:22px;animation-name:palma2}
 @keyframes palma{from{transform:translateX(-30px) rotate(-16deg)}to{transform:rotate(9deg)}}
@@ -73,8 +79,8 @@ body:not([data-modo=inicio]) #inicio{display:none}
 #estrellas .figura.cuadro{width:510px;height:680px;left:0;bottom:0;margin:40px 40px 0}
 #estrellas .figura:not(.cuadro)+.figura:not(.cuadro){margin-left:-120px}
 [data-modo=gana] #estrellas,[data-modo=aplauso] #estrellas{display:flex}
-[data-modo=aplauso] #estrellas{height:710px;bottom:230px}
-[data-modo=aplauso] #estrellas .figura{width:532px;height:710px}
+[data-modo=aplauso] #estrellas{height:650px;bottom:290px}
+[data-modo=aplauso] #estrellas .figura{width:488px;height:650px}
 [data-modo=aplauso] #estrellas .figura.cuadro{width:380px;height:506px;margin-top:70px}
 @keyframes sube{from{transform:translateY(100%)}}
 #cartel{z-index:7;left:0;right:0;bottom:0;padding:0 0 64px;display:none;flex-direction:column;align-items:flex-start}
@@ -100,6 +106,6 @@ footer span{font-size:3.1vh;opacity:.85;white-space:nowrap;overflow:hidden;text-
 footer p{text-align:right;max-width:26vh;font-size:2.6vh;line-height:1.2}
 footer button{font-size:2.8vh;min-height:7.4vh;padding:0 3.2vh}
 #qr2{background:#fff;padding:1vh;flex:none;border-radius:.4vh;width:13vh;height:13vh}
-#toast{position:fixed;left:50%;top:33vh;transform:translateX(-50%);background:var(--crema);color:var(--burdeos);padding:1.1vh 3vh;border-radius:1.4vh;font-family:var(--epoca);font-weight:900;font-size:3vh;line-height:1.25;z-index:9;max-width:56vw;text-align:center}
+#toast{position:fixed;left:50%;top:31.2vh;transform:translateX(-50%);background:var(--crema);color:var(--burdeos);padding:1.1vh 3vh;border-radius:1.4vh;font-family:var(--epoca);font-weight:900;font-size:3vh;line-height:1.25;z-index:9;max-width:56vw;text-align:center}
 [data-modo=canta] #toast{top:3vh}
 @media(prefers-reduced-motion:reduce){.entrando .figura,#estrellas .figura{animation:none}}
