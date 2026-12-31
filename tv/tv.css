@@ -147,7 +147,9 @@ body:not([data-modo=inicio]) #inicio{display:none}
 #video{position:absolute;inset:0;display:none;background:#000}
 [data-modo=canta] #video{display:block}
 #marco{position:absolute;left:0;right:0;top:0;bottom:calc(16*var(--u))}
-#marco iframe,#yt{width:100%;height:100%;border:0;display:block}
+#marco iframe,#yt{width:var(--w,100%);height:var(--h,100%);transform:scale(var(--z,1));transform-origin:0 0;border:0;display:block}
+/* con el vídeo puesto, el plató no se pinta ni se anima */
+[data-modo=canta] #escena{display:none}
 footer{position:absolute;left:0;right:0;bottom:0;height:calc(16*var(--u));background:url(../img/plato2.jpg?v=17) center bottom/calc(177.8*var(--u)) calc(100*var(--u)) repeat-x;display:flex;align-items:center;gap:calc(2.2*var(--u));padding:0 calc(1.8*var(--u)) 0 calc(2.4*var(--u))}
 #cantaFoto{display:flex;align-self:stretch}
 #cantaFoto .figura{position:relative;left:0;bottom:0;width:calc(11.4*var(--u));height:calc(15.2*var(--u));align-self:flex-end}

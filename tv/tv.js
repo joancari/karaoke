@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 27, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 28, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null, dueto = false;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -540,7 +540,7 @@ function pitido(f, dur, vol) {
 
 /* ---------- vídeo ---------- */
 function cantar(p) {
-  poner('canta'); suena = p.vid; reserva = (p.otros || []).slice(); $('seguir').textContent = 'Pausa'; pintarCuenta();
+  poner('canta'); if (paradas >= 2) lineas = 360; talla(); suena = p.vid; reserva = (p.otros || []).slice(); $('seguir').textContent = 'Pausa'; pintarCuenta();
   $('cantaNombre').textContent = quien(p); $('cantaCancion').textContent = p.cancion;
   $('cantaFoto').textContent = ''; [p.dev, p.con].forEach(function (d) { if (d) $('cantaFoto').appendChild(figura(d)); }); publicar(); document.body.focus();
   if (ytListo) yt.loadVideoById(suena); else crearPlayer(suena);
@@ -552,21 +552,22 @@ function sonando() { try { return yt.getPlayerState() === 1; } catch (e) { retur
 var pulsoYT = 0, arrancado = false, bloqueo = false, mudo = 0, parada = false, regYT = [];
 function apunta(t) { regYT.push(new Date().toTimeString().slice(0, 8) + ' ' + t); regYT = regYT.slice(-16); if (!$('info').hidden) informe(); }
 function pide(f, a, b) { try { return yt[f] ? yt[f](a, b) : undefined; } catch (e) { apunta(f + ' falla'); } }
-function sinSubtitulos() { pide('unloadModule', 'captions'); pide('unloadModule', 'cc'); pide('setOption', 'captions', 'track', {}); }
+var subsEn = 0, subsHasta = 0;
+function sinSubtitulos() { if (Date.now() - subsEn < 1500 || Date.now() > subsHasta) return; subsEn = Date.now(); pide('unloadModule', 'captions'); pide('unloadModule', 'cc'); pide('setOption', 'captions', 'track', {}); }
 function avisoOK(t) { $('avisoOK').textContent = t || ''; $('avisoOK').hidden = !t; }
 // Regla: si una canción ya ha sonado, nunca se cambia por otro vídeo. Si se corta, sigue la misma desde el mismo punto.
 var pos = 0, cortes = 0, corteEn = 0, finales = 0;
 function vigilar() {
-  clearInterval(pulsoYT); arrancado = bloqueo = parada = false; mudo = pos = cortes = corteEn = finales = 0; avisoOK(''); var n = 0, espera = 0, fin = 0;
+  clearInterval(pulsoYT); arrancado = bloqueo = parada = false; mudo = pos = cortes = corteEn = finales = 0; avisoOK(''); var n = 0, espera = 0, fin = 0, cargado = 0, sinListo = 0; rehecho = 0; subsHasta = Date.now() + 60000;
   apunta('pone ' + suena);
   pulsoYT = setInterval(function () {
     if (modo !== 'canta') { clearInterval(pulsoYT); avisoOK(''); return; }
-    n++; if (!ytListo) { if (n > 24) avisoOK('YouTube tarda en cargar. Si no sale, pulsa Cortar en el mando del móvil'); return; }
-    var e = pide('getPlayerState'), callado = pide('isMuted') === true, t = +pide('getCurrentTime') || 0, dur = +pide('getDuration') || 0;
+    n++; if (!ytListo) { if (arrancado && ++sinListo >= 40) { sinListo = 0; rehacer(); } if (n > 24 && !arrancado) avisoOK('YouTube tarda en cargar. Si no sale, pulsa Cortar en el mando del móvil'); return; }
+    sinListo = 0; var e = pide('getPlayerState'), callado = pide('isMuted') === true, t = +pide('getCurrentTime') || 0, dur = +pide('getDuration') || 0;
     if (e === 1) {
       espera = fin = 0; bloqueo = false; if (t > pos) { pos = t; if (cortes && pos > corteEn + 10) cortes = finales = 0; }
       if (callado) { mudo++; if (mudo <= 3) { pide('unMute'); pide('setVolume', 100); apunta('subo el sonido'); } else avisoOK('Está sin sonido: pulsa OK encima del vídeo y sube el volumen'); }
-      else if (!arrancado || !$('avisoOK').hidden) { arrancado = true; avisoOK(''); apunta('suena'); }
+      else if (!arrancado || !$('avisoOK').hidden) { arrancado = true; subsHasta = Date.now() + 30000; avisoOK(''); apunta('suena'); }
       if (n % 4 === 0 && n < 60) sinSubtitulos();
     } else if (e === 0 && arrancado) {
       fin++; // el final de un anuncio también puede llegar como final: solo vale si la canción estaba acabando
@@ -574,10 +575,22 @@ function vigilar() {
       else if (fin === 8) { fin = 0; finales++; retomar('final a medias'); }
     } else if (!parada && e !== 2 || !arrancado && !parada) {
       espera++;
-      if (arrancado) { if (espera >= 16) avisoOK('Esperando a YouTube. Sigue desde aquí en cuanto cargue'); }
+      if (arrancado && !bloqueo) { // parado a media canción: primero play y, si no revive, un reproductor nuevo con la misma canción y en su sitio
+        var f = +pide('getVideoLoadedFraction') || 0, hace = Date.now() - rehecho;
+        if (e === 3 && f > cargado + .0005 && espera > 5) espera = 5; cargado = f; // si va bajando, se le deja
+        if (hace < (e === 3 ? 12000 : 35000) && espera > 9) espera = 9; // recién hecho: tiempo para cargar, o para que pase un anuncio
+        if (espera === 4) pide('playVideo');
+        if (espera === 6) avisoOK('Esperando a YouTube. Sigue desde aquí en cuanto cargue');
+        if (espera >= 10) { espera = 0; cargado = 0; apunta('parado en estado ' + e); rehacer(); }
+      }
       else if (bloqueo || (e !== 3 && espera >= 14)) avisoOK('Si está parado, pulsa OK encima del vídeo');
     }
   }, 500);
+}
+function rehacer() {
+  apunta('reproductor nuevo en ' + Math.round(pos)); atasco++; rehecho = Date.now(); if (paradas >= 2) lineas = 360; talla(); avisoOK('Se ha cortado. Sigue desde donde estaba…'); try { yt.destroy(); } catch (e) {}
+  if (!$('yt')) { var d = el('div'); d.id = 'yt'; $('marco').textContent = ''; $('marco').appendChild(d); }
+  yt = null; ytListo = false; bloqueo = false; subsHasta = Date.now() + 40000; crearPlayer(suena, Math.max(0, Math.floor(pos) - 2));
 }
 function retomar(por) {
   cortes++; corteEn = pos; apunta(por + ', sigo en ' + Math.round(pos)); if (cortes > 6) { avisoOK('El vídeo se ha cortado. En el mando del móvil: Probar otra versión'); return; }
@@ -596,11 +609,11 @@ function otraVersion() {
   if (modo !== 'canta' || !ahora || !ytListo) return; var L = [ahora.vid].concat(ahora.otros || []), i = L.indexOf(suena); if (L.length < 2) { toast('Esta canción no tiene otra versión'); return; }
   suena = L[(i + 1) % L.length]; reserva = []; yt.loadVideoById(suena); vigilar();
 }
-function crearPlayer(vid) {
-  if (!window.YT || !YT.Player) { luego(function () { if (modo === 'canta') crearPlayer(suena); }, 500); return; }
+function crearPlayer(vid, desde) {
+  if (!window.YT || !YT.Player) { luego(function () { if (modo === 'canta') crearPlayer(suena, desde); }, 500); return; }
   if (yt) { luego(function () { if (modo === 'canta' && ytListo) yt.loadVideoById(suena); }, 1500); return; }
   yt = new YT.Player('yt', {
-    videoId: vid, width: '100%', height: '100%', playerVars: { autoplay: 1, rel: 0, playsinline: 1, iv_load_policy: 3, origin: location.origin },
+    videoId: vid, width: '100%', height: '100%', playerVars: { autoplay: 1, rel: 0, playsinline: 1, iv_load_policy: 3, start: desde || 0, origin: location.origin },
     events: {
       onReady: function () { ytListo = true; apunta('listo'); if (modo === 'canta') { if (suena !== vid) yt.loadVideoById(suena); else yt.playVideo(); } else yt.stopVideo(); },
       onAutoplayBlocked: function () { bloqueo = true; apunta('bloqueado por el navegador'); },
@@ -608,6 +621,7 @@ function crearPlayer(vid) {
       onStateChange: function (e) {
         apunta('estado ' + e.data); if (e.data === 1) sinSubtitulos();
         if (modo !== 'canta') return;
+        if (e.data === 3 && arrancado && pos > 3) { paradas++; }
         if (e.data === 1) { $('seguir').textContent = 'Pausa'; pintarCuenta(); }
         if (e.data === 2) { $('seguir').textContent = 'Seguir'; }
       },
@@ -687,6 +701,14 @@ if (document.fonts && document.fonts.load) document.fonts.load('900 40px Montser
 var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 // El plató mide siempre 1920x1080 y se ajusta a la pantalla.
 // innerWidth no vale: en Android crece con lo que se sale de la pantalla. Se toma lo que se ve de verdad.
+// YouTube elige la calidad por el tamaño del reproductor: se le da uno pequeño y se amplía, para que pese menos de bajar y de pintar.
+// Si aun así se para a cargar, la próxima vez que se cargue un vídeo se encoge un poco más. Nunca con uno sonando.
+var lineas = 480, atasco = 0, rehecho = 0, paradas = 0, tallaYT = '';
+function talla() {
+  if (modo !== 'canta') return; var m = $('marco'), w = m.clientWidth, h = m.clientHeight; if (!w || !h) return;
+  var z = Math.max(1, h * (window.devicePixelRatio || 1) / lineas), t = [w, h, z].join(); if (t === tallaYT) return; tallaYT = t;
+  m.style.setProperty('--w', (w / z).toFixed(2) + 'px'); m.style.setProperty('--h', (h / z).toFixed(2) + 'px'); m.style.setProperty('--z', z);
+}
 var medida = '';
 function encajar() {
   var d = document.documentElement, v = window.visualViewport, w = d.clientWidth, h = d.clientHeight, x = 0, y = 0;
@@ -698,11 +720,11 @@ function encajar() {
     c.width = w + 'px'; c.height = h + 'px'; c.left = x + 'px'; c.top = y + 'px'; c.setProperty('--u', h / 100 + 'px'); c.setProperty('--a', w / 100 + 'px');
     $('escena').style.transform = 'translate(' + (w - 1920 * k) / 2 + 'px,' + (h - 1080 * k) / 2 + 'px) scale(' + k + ')';
   }
-  $('caja').scrollTop = $('caja').scrollLeft = 0; if (!$('info').hidden) informe();
+  talla(); $('caja').scrollTop = $('caja').scrollLeft = 0; if (!$('info').hidden) informe();
 }
 function informe() {
   var d = document.documentElement, v = window.visualViewport || {};
-  $('info').textContent = 'versión ' + VERSION + '\nventana ' + innerWidth + ' x ' + innerHeight + '\npágina ' + d.clientWidth + ' x ' + d.clientHeight + '\nvisible ' + Math.round(v.width) + ' x ' + Math.round(v.height) + ' (zoom ' + (v.scale || 1).toFixed(2) + ')\npantalla ' + screen.width + ' x ' + screen.height + ', densidad ' + devicePixelRatio + '\nescenario ' + $('escena').style.transform + '\n' + (document.body.classList.contains('quieto') ? 'animación reducida' : 'animación completa') + '\nvídeo: ' + (regYT.join('\n  ') || 'sin abrir') + (ytListo && pide('isMuted') ? ' (sin sonido)' : '') + '\n' + navigator.userAgent;
+  $('info').textContent = 'versión ' + VERSION + '\nventana ' + innerWidth + ' x ' + innerHeight + '\npágina ' + d.clientWidth + ' x ' + d.clientHeight + '\nvisible ' + Math.round(v.width) + ' x ' + Math.round(v.height) + ' (zoom ' + (v.scale || 1).toFixed(2) + ')\npantalla ' + screen.width + ' x ' + screen.height + ', densidad ' + devicePixelRatio + '\nescenario ' + $('escena').style.transform + '\n' + (document.body.classList.contains('quieto') ? 'animación reducida' : 'animación completa') + '\nparadas a cargar ' + paradas + ', atascos ' + atasco + ', reproductor a ' + lineas + ' líneas\nvídeo: ' + (regYT.join('\n  ') || 'sin abrir') + (ytListo && pide('isMuted') ? ' (sin sonido)' : '') + '\n' + navigator.userAgent;
 }
 if (/[?&]info/.test(location.search)) $('info').hidden = false;
 if (window.visualViewport) visualViewport.addEventListener('resize', encajar);
