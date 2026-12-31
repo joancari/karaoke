@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 21, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 22, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -83,6 +83,7 @@ function mandato(d) {
   if (d.c === 'qr') mostrarQR();
   if (d.c === 'info') { $('info').hidden = !$('info').hidden; if (!$('info').hidden) informe(); }
   if (d.c === 'pausa') pausa();
+  if (d.c === 'otra') otraVersion();
   if (d.c === 'auto') { auto = !auto; if (modo === 'espera') esperar(); publicar(); }
   if (d.c === 'quitar') quitar(d.id);
   if (d.c === 'hola') publicar();
@@ -477,30 +478,52 @@ function cantar(p) {
 function sonando() { try { return yt.getPlayerState() === 1; } catch (e) { return false; } }
 // Vigila el vídeo: si el navegador exige un OK se avisa en grande, y nunca se salta la canción por estar parada.
 // En TV Bro arranca solo con Ajustes > Sitios > Reproducción automática.
-var reintento = '', pulsoYT = 0, arrancado = false, bloqueo = false, mudo = 0, parada = false, regYT = [];
-function apunta(t) { regYT.push(t); regYT = regYT.slice(-10); if (!$('info').hidden) informe(); }
+var pulsoYT = 0, arrancado = false, bloqueo = false, mudo = 0, parada = false, regYT = [];
+function apunta(t) { regYT.push(new Date().toTimeString().slice(0, 8) + ' ' + t); regYT = regYT.slice(-16); if (!$('info').hidden) informe(); }
 function pide(f, a, b) { try { return yt[f] ? yt[f](a, b) : undefined; } catch (e) { apunta(f + ' falla'); } }
 function sinSubtitulos() { pide('unloadModule', 'captions'); pide('unloadModule', 'cc'); pide('setOption', 'captions', 'track', {}); }
 function avisoOK(t) { $('avisoOK').textContent = t || ''; $('avisoOK').hidden = !t; }
+// Regla: si una canción ya ha sonado, nunca se cambia por otro vídeo. Si se corta, sigue la misma desde el mismo punto.
+var pos = 0, cortes = 0, corteEn = 0, finales = 0;
 function vigilar() {
-  clearInterval(pulsoYT); arrancado = bloqueo = parada = false; mudo = 0; avisoOK(''); regYT = []; var n = 0, espera = 0;
-  var fin = 0;
+  clearInterval(pulsoYT); arrancado = bloqueo = parada = false; mudo = pos = cortes = corteEn = finales = 0; avisoOK(''); var n = 0, espera = 0, fin = 0;
+  apunta('pone ' + suena);
   pulsoYT = setInterval(function () {
     if (modo !== 'canta') { clearInterval(pulsoYT); avisoOK(''); return; }
     n++; if (!ytListo) { if (n > 24) avisoOK('YouTube tarda en cargar. Si no sale, pulsa Cortar en el mando del móvil'); return; }
-    var e = pide('getPlayerState'), callado = pide('isMuted') === true;
+    var e = pide('getPlayerState'), callado = pide('isMuted') === true, t = +pide('getCurrentTime') || 0, dur = +pide('getDuration') || 0;
     if (e === 1) {
-      espera = fin = 0;
+      espera = fin = 0; bloqueo = false; if (t > pos) { pos = t; if (cortes && pos > corteEn + 10) cortes = finales = 0; }
       if (callado) { mudo++; if (mudo <= 3) { pide('unMute'); pide('setVolume', 100); apunta('subo el sonido'); } else avisoOK('Está sin sonido: pulsa OK encima del vídeo y sube el volumen'); }
       else if (!arrancado || !$('avisoOK').hidden) { arrancado = true; avisoOK(''); apunta('suena'); }
       if (n % 4 === 0 && n < 60) sinSubtitulos();
-    } else if (e === 0 && arrancado) { if (++fin >= 2) { clearInterval(pulsoYT); apunta('acaba'); terminar(true); } }
-    else if (e === 3) espera = 0;
-    else if (!arrancado && !parada) {
+    } else if (e === 0 && arrancado) {
+      fin++; // el final de un anuncio también puede llegar como final: solo vale si la canción estaba acabando
+      if (fin >= 2 && (finales >= 3 || (dur > 60 && pos > dur - 12))) { clearInterval(pulsoYT); apunta('acaba en ' + Math.round(pos)); terminar(true); }
+      else if (fin === 8) { fin = 0; finales++; retomar('final a medias'); }
+    } else if (!parada && e !== 2 || !arrancado && !parada) {
       espera++;
-      if (bloqueo || espera >= 14) avisoOK('Si está parado, pulsa OK encima del vídeo');
+      if (arrancado) { if (espera >= 16) avisoOK('Esperando a YouTube. Sigue desde aquí en cuanto cargue'); }
+      else if (bloqueo || (e !== 3 && espera >= 14)) avisoOK('Si está parado, pulsa OK encima del vídeo');
     }
   }, 500);
+}
+function retomar(por) {
+  cortes++; corteEn = pos; apunta(por + ', sigo en ' + Math.round(pos)); if (cortes > 6) { avisoOK('El vídeo se ha cortado. En el mando del móvil: Probar otra versión'); return; }
+  avisoOK('Se ha cortado. Sigue desde donde estaba…'); var v = suena;
+  luego(function () { if (modo === 'canta' && suena === v) yt.loadVideoById({ videoId: v, startSeconds: Math.max(0, Math.floor(pos) - 2) }); }, Math.min(8000, 1000 * cortes));
+}
+function falla(c) {
+  apunta('error ' + c + ' en ' + Math.round(pos)); if (modo !== 'canta') return;
+  if (arrancado || pos > 0) { retomar('corte'); return; }
+  if ([2, 100, 101, 150].indexOf(c) < 0) { retomar('reintento'); return; } // no es que el vídeo no exista: se insiste con el mismo
+  if (reserva.length) { suena = reserva.shift(); yt.loadVideoById(suena); vigilar(); }
+  else { toast('YouTube no deja poner ese vídeo aquí. ' + ahora.nombre + ', elige otra versión.'); terminar(); }
+}
+// Solo a mano, desde el mando.
+function otraVersion() {
+  if (modo !== 'canta' || !ahora || !ytListo) return; var L = [ahora.vid].concat(ahora.otros || []), i = L.indexOf(suena); if (L.length < 2) { toast('Esta canción no tiene otra versión'); return; }
+  suena = L[(i + 1) % L.length]; reserva = []; yt.loadVideoById(suena); vigilar();
 }
 function crearPlayer(vid) {
   if (!window.YT || !YT.Player) { luego(function () { if (modo === 'canta') crearPlayer(suena); }, 500); return; }
@@ -517,7 +540,7 @@ function crearPlayer(vid) {
         if (e.data === 1) { $('seguir').textContent = 'Pausa'; pintarCuenta(); }
         if (e.data === 2) { $('seguir').textContent = 'Seguir'; }
       },
-      onError: function (e) { apunta('error ' + (e && e.data)); if (modo !== 'canta') return; if (e && e.data === 5 && reintento !== suena) { reintento = suena; yt.loadVideoById(suena); return; } if (reserva.length) { suena = reserva.shift(); yt.loadVideoById(suena); vigilar(); } else { toast('YouTube no deja poner ese vídeo aquí. ' + ahora.nombre + ', elige otra versión.'); terminar(); } }
+      onError: function (e) { falla(e && e.data); }
     }
   });
 }
@@ -606,7 +629,7 @@ function encajar() {
 }
 function informe() {
   var d = document.documentElement, v = window.visualViewport || {};
-  $('info').textContent = 'versión ' + VERSION + '\nventana ' + innerWidth + ' x ' + innerHeight + '\npágina ' + d.clientWidth + ' x ' + d.clientHeight + '\nvisible ' + Math.round(v.width) + ' x ' + Math.round(v.height) + ' (zoom ' + (v.scale || 1).toFixed(2) + ')\npantalla ' + screen.width + ' x ' + screen.height + ', densidad ' + devicePixelRatio + '\nescenario ' + $('escena').style.transform + '\n' + (document.body.classList.contains('quieto') ? 'animación reducida' : 'animación completa') + '\nvídeo: ' + (regYT.join(', ') || 'sin abrir') + (ytListo && pide('isMuted') ? ' (sin sonido)' : '') + '\n' + navigator.userAgent;
+  $('info').textContent = 'versión ' + VERSION + '\nventana ' + innerWidth + ' x ' + innerHeight + '\npágina ' + d.clientWidth + ' x ' + d.clientHeight + '\nvisible ' + Math.round(v.width) + ' x ' + Math.round(v.height) + ' (zoom ' + (v.scale || 1).toFixed(2) + ')\npantalla ' + screen.width + ' x ' + screen.height + ', densidad ' + devicePixelRatio + '\nescenario ' + $('escena').style.transform + '\n' + (document.body.classList.contains('quieto') ? 'animación reducida' : 'animación completa') + '\nvídeo: ' + (regYT.join('\n  ') || 'sin abrir') + (ytListo && pide('isMuted') ? ' (sin sonido)' : '') + '\n' + navigator.userAgent;
 }
 if (/[?&]info/.test(location.search)) $('info').hidden = false;
 if (window.visualViewport) visualViewport.addEventListener('resize', encajar);
