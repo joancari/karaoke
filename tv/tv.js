@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 23, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 24, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -280,8 +280,9 @@ function cabecera() {
 }
 function pasos(s) {
   if (audio && s) try { sonando2 = audio.createBufferSource(); sonando2.buffer = s; sonando2.connect(audio.destination); sonando2.start(); } catch (e) { console.error(e); }
-  [[1, 1600], [2, 2550], [3, 5600], [4, 7450], [5, 10000], [6, 12000]].forEach(function (p) { luego(function () { document.body.dataset.paso = p[0]; if (p[0] === 5) fuegos(5200, 0); }, p[1]); });
-  luego(finCabecera, 16200);
+  // a: se abre el telón; b y c: oscuro, sin texto, antes de cada frase
+  [[1, 2200], ['a', 6900], [2, 8550], ['b', 13250], [3, 14550], [4, 18350], ['c', 21700], [5, 22550], [6, 28000]].forEach(function (p) { luego(function () { document.body.dataset.paso = p[0]; if (p[0] === 5) fuegos(5200, 0); }, p[1]); });
+  luego(finCabecera, 31500);
 }
 function finCabecera() {
   if (modo !== 'cabecera') return;
@@ -289,7 +290,7 @@ function finCabecera() {
   delete document.body.dataset.paso; sala(); publicar();
 }
 var bajadas = {}, sonidos = {}, bucle = null;
-['cabecera', 'entrada'].forEach(function (n) { bajadas[n] = fetch('../son/' + n + '.mp3?v=17').then(function (r) { if (!r.ok) throw new Error('sin sonido'); return r.arrayBuffer(); }).catch(function (e) { console.warn(e); return null; }); });
+['cabecera', 'entrada'].forEach(function (n) { bajadas[n] = fetch('../son/' + n + '.mp3?v=24').then(function (r) { if (!r.ok) throw new Error('sin sonido'); return r.arrayBuffer(); }).catch(function (e) { console.warn(e); return null; }); });
 function sonido(n) {
   sonidos[n] = sonidos[n] || bajadas[n].then(function (b) { return audio && b ? new Promise(function (si) { audio.decodeAudioData(b, si, function () { si(null); }); }) : null; });
   return sonidos[n];
