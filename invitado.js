@@ -20,57 +20,57 @@ function () { decir('Este código ya no vale. Vuelve a escanear el QR de la tele
 
 function ver(q) { ['sinqr', 'ficha', 'canciones'].forEach(function (i) { $(i).hidden = i !== q; }); scrollTo(0, 0); }
 function fondo(e, f) { e.style.backgroundImage = f ? 'url(' + f.vista + ')' : ''; }
+/* ---------- tu personaje ---------- */
+// Lo que se está eligiendo; no se envía hasta pulsar el botón de abajo.
+var per = null, turno = 0;
 function pintarFicha() {
-  fondo($('marcoFoto'), foto); $('textoFoto').hidden = $('textoFoto2').hidden = !!foto; $('nombre').value = nombre;
+  $('nombre').value = nombre; per = foto && foto.per ? Object.assign({}, foto.per) : { cruda: '', piel: '', pelo: null, color: '#5b3420' };
+  $('entrar').textContent = foto && nombre ? 'Guardar y seguir' : 'Entrar y elegir canción'; per.img = null;
+  if (per.cruda) { var i = new Image(); i.onload = function () { per.img = i; pintarPer(); }; i.src = per.cruda; }
+  pintarPer();
 }
-var normal = null, recortada = null, decorado = Math.floor(Math.random() * 4), turno = 0;
-function usar(f) {
-  foto = f; f.id = nuevoId(); pintarFicha();
-  // Si ya ha entrado cuando termina el recorte, se actualiza sola.
-  if ($('ficha').hidden) { guardar('perfil', foto); fondo($('miFoto'), foto); mandarFoto(); }
+function pintarPer() {
+  var t = ++turno, hay = !!per.cruda; $('estilo').hidden = $('ajustar').hidden = !hay; $('elegir').classList.toggle('ancho', !hay); $('pideCara').hidden = hay;
+  $('selfie').textContent = hay ? 'Repetir el selfie' : 'Hacerme un selfie'; $('selfie').classList.toggle('sec', hay);
+  $('antigua').hidden = hay || !foto; fondo($('antigua'), foto);
+  Promise.all([Personaje.componer(per.img, per.piel, per.pelo, per.color, 2), Personaje.capa('busto')]).then(function (v) { var c = v[0], b = v[1]; if (t !== turno) return; var x = $('vista').getContext('2d'); x.clearRect(0, 0, 600, 800); x.drawImage(c, 0, 0); if (b) x.drawImage(b, 0, 0, 600, 800); }).catch(function (e) { console.warn(e); });
+  if (hay) pintarOpciones();
 }
-function usarNormal() { usar({ datos: Caras.jpeg(normal, 48000), vista: Caras.jpeg(normal, 48000), mini: Caras.mini(normal), c: 0, d: 0 }); }
-function usarRecorte() {
-  var t = turno, d = decorado % 4, p = recortada;
-  return Caras.montar(p, d).then(function (c) { if (t === turno) usar({ datos: Caras.empaquetar(p), vista: Caras.jpeg(c, 48000), mini: Caras.mini(c), c: p.cabeza ? 2 : 1, d: d }); });
+function opcion(caja, nombre_, elegida, f) { var b = el('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', elegida ? 'true' : 'false'); b.setAttribute('aria-label', nombre_); b.onclick = function () { f(); pintarPer(); }; caja.appendChild(b); return b; }
+function pintarOpciones() {
+  $('pieles').textContent = $('pelos').textContent = $('colores').textContent = '';
+  Personaje.PIELES.forEach(function (p) { opcion($('pieles'), p[0], per.piel === p[1], function () { per.piel = p[1]; }).style.background = p[1]; });
+  Personaje.COLORES.forEach(function (p) { opcion($('colores'), p[0], per.color === p[1], function () { per.color = p[1]; }).style.background = p[1]; });
+  Personaje.PELOS.forEach(function (p) {
+    var b = opcion($('pelos'), p[1], per.pelo === p[0], function () { per.pelo = p[0]; }), c = el('canvas'); c.width = 120; c.height = 160; b.appendChild(c); b.appendChild(el('span', '', p[1]));
+    Personaje.componer(null, per.piel, p[0], per.color, .4).then(function (o) { c.getContext('2d').drawImage(o, 0, 0); }).catch(function () {});
+  });
 }
-function botonesFoto(estado) { // 'recortando', 'recortada', 'normal'
-  $('estadoFoto').hidden = estado !== 'recortando'; $('ajustes').hidden = !recortada;
-  $('otroFondo').hidden = estado !== 'recortada'; $('conRecorte').textContent = estado === 'recortada' ? 'Sin recorte' : 'Con recorte';
-}
-$('otroFondo').onclick = function () { decorado++; usarRecorte(); };
-$('conRecorte').onclick = function () {
-  if (this.textContent === 'Sin recorte') { usarNormal(); botonesFoto('normal'); }
-  else { usarRecorte(); botonesFoto('recortada'); }
-};
+function conCara(c) { per.cruda = Caras.jpeg(c, 42000); per.img = c; pintarPer(); scrollTo(0, 0); }
+$('selfie').onclick = function () { Personaje.selfie(conCara, function () { decir('No puedo usar la cámara aquí. Elige una foto y encájala en el óvalo.', 7000); $('foto').click(); }); };
+$('elegir').onclick = function () { $('foto').click(); };
+$('ajustar').onclick = function () { Personaje.reajustar(per.cruda, conCara); };
 $('foto').onchange = function () {
   var a = this.files[0], entrada = this; if (!a) return;
-  var u = URL.createObjectURL(a), im = new Image(), t = ++turno;
-  im.onload = function () {
-    // Recorte vertical 3:4, algo por encima del centro, donde suele estar la cara.
-    var W = 300, H = 400, s = Math.max(W / im.naturalWidth, H / im.naturalHeight), c = Caras.lienzo(W, H);
-    c.getContext('2d').drawImage(im, (W - im.naturalWidth * s) / 2, (H - im.naturalHeight * s) * .4, im.naturalWidth * s, im.naturalHeight * s);
-    recortada = null; normal = c; entrada.value = ''; usarNormal(); botonesFoto('recortando');
-    // La foto normal ya vale; el recorte la sustituye si llega.
-    var limite = new Promise(function (_, no) { setTimeout(no, 40000, new Error('tarda demasiado')); });
-    setTimeout(function () {
-      Promise.race([Recorte.persona(im), limite]).then(function (p) {
-        if (t !== turno) return;
-        if (!p) { botonesFoto('normal'); return; }
-        recortada = p; return usarRecorte().then(function () { botonesFoto('recortada'); });
-      }).catch(function (e) { console.warn(e); if (t === turno) botonesFoto('normal'); }).then(function () { URL.revokeObjectURL(u); });
-    }, 60);
-  };
+  var u = URL.createObjectURL(a), im = new Image();
+  im.onload = function () { entrada.value = ''; Personaje.deFoto(im, conCara); URL.revokeObjectURL(u); };
   im.onerror = function () { decir('No he podido abrir esa foto. Prueba con otra.', 5000); URL.revokeObjectURL(u); entrada.value = ''; };
   im.src = u;
 };
 $('entrar').onclick = function () {
-  var n = $('nombre').value.trim();
-  if (!foto) { decir('Falta tu foto.', 4000); return; }
+  var n = $('nombre').value.trim(), b = this;
+  if (!per.cruda && !(foto && !foto.per)) { decir('Falta tu cara: hazte un selfie o elige una foto.', 4000); return; }
+  if (per.cruda && !per.piel) { decir('Elige el tono de piel de tu muñeco.', 4000); $('tPiel').scrollIntoView({ block: 'center' }); return; }
+  if (per.cruda && per.pelo === null) { decir('Elige un peinado, o «Sin pelo».', 4000); $('tPelo').scrollIntoView({ block: 'center' }); return; }
   if (!n) { decir('Falta tu nombre.', 4000); $('nombre').focus(); return; }
-  nombre = n; guardar('nombre', n); guardar('perfil', foto); mandarFoto(); entrar();
+  var sigue = function () { nombre = n; guardar('nombre', n); guardar('perfil', foto); mandarFoto(); entrar(); };
+  if (!per.cruda) { sigue(); return; }
+  b.disabled = true; var d = Math.floor(Math.random() * 4), g = { cruda: per.cruda, piel: per.piel, pelo: per.pelo, color: per.color };
+  Personaje.componer(per.img, per.piel, per.pelo, per.color, 1).then(function (p) {
+    return Caras.vestir(p).then(function (q) { return Caras.montar(q, d); }).then(function (c) { foto = { id: nuevoId(), datos: Caras.empaquetar(p), vista: Caras.jpeg(c, 48000), mini: Caras.mini(c), c: 3, d: d, per: g }; sigue(); });
+  }).catch(function (e) { console.error(e); decir('No he podido montar tu personaje. Prueba otra vez.', 5000); }).then(function () { b.disabled = false; });
 };
-$('editar').onclick = function () { pintarFicha(); ver('ficha'); };
+$('editar').onclick = function () { ver('ficha'); pintarFicha(); };
 function entrar() { fondo($('miFoto'), foto); $('miNombre').textContent = nombre; ver('canciones'); }
 function mandarFoto() { red.enviar('pedir', { t: 'perfil', dev: yo, nombre: nombre, id: foto.id, datos: foto.datos, mini: foto.mini, c: foto.c, d: foto.d }); }
 
@@ -171,5 +171,5 @@ $('pegar').onclick = function () {
   });
 };
 pintarLista(); pintarMias(); pintarFicha();
-if (!clave) ver('sinqr'); else if (foto && nombre) entrar(); else { ver('ficha'); Recorte.preparar().catch(function () {}); }
+if (!clave) ver('sinqr'); else if (foto && nombre) entrar(); else { ver('ficha'); pintarFicha(); }
 addEventListener('hashchange', function () { location.reload(); });

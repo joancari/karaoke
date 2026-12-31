@@ -28,7 +28,7 @@ var Recorte = (function () {
   }
   // Busca la cara más grande; primero en toda la foto y, si está lejos, por partes. Devuelve su caja en píxeles de la foto.
   function cara(im) {
-    var W0 = im.naturalWidth, H0 = im.naturalHeight, m = Math.min(W0, H0);
+    var W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height, m = Math.min(W0, H0);
     return detector().then(function (d) {
       var zonas = [[0, 0, W0, H0]], r = null, n = m * .6;
       for (var y = 0; y <= 2; y++) for (var x = 0; x <= 2; x++) zonas.push([(W0 - n) * x / 2, (H0 - n) * .7 * y / 2, n, n]);
@@ -79,5 +79,5 @@ var Recorte = (function () {
     });
   }
   function persona(im) { return cabeza(im).catch(function (e) { console.warn(e); return null; }).then(function (p) { return p || cuerpo(im); }); }
-  return { preparar: function () { detector(); return preparar(); }, persona: persona };
+  return { preparar: function () { detector(); return preparar(); }, persona: persona, cara: cara };
 })();

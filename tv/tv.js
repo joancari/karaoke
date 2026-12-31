@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 18, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 19, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -56,7 +56,7 @@ function recibir(d, canal) {
     var F = fotos[d.dev], nuevo = !F; if (nuevo && llegada.length >= 60) return;
     if (nuevo || F.id !== d.id || F.n !== d.nombre.slice(0, 18)) {
       var otra = nuevo || F.id !== d.id;
-      fotos[d.dev] = { id: d.id, n: d.nombre.slice(0, 18), datos: d.datos, mini: esJpeg(d.mini, 5000) ? d.mini : '', c: d.c === 2 ? 2 : d.c ? 1 : 0, d: d.d | 0, t: nuevo ? Date.now() : F.t };
+      fotos[d.dev] = { id: d.id, n: d.nombre.slice(0, 18), datos: d.datos, mini: esJpeg(d.mini, 5000) ? d.mini : '', c: d.c === 3 ? 3 : d.c === 2 ? 2 : d.c ? 1 : 0, d: d.d | 0, t: nuevo ? Date.now() : F.t };
       guardar('perfiles', fotos); publicarCaras();
       if (nuevo) { llegada.push(d.dev); if (empezado) entradas.push(d.dev); }
       if (otra) cargar(d.dev); else { sentar(); apuntados(); }
@@ -101,8 +101,8 @@ function cargar(dev) {
   var F = fotos[dev], i = new Image();
   i.onload = function () {
     if (fotos[dev] !== F) return;
-    var p = F.c ? Caras.desempaquetar(i) : null; personas[dev] = p; cabezas[dev] = p && F.c === 2 ? soloCabeza(p) : null;
-    (p ? Caras.montar(p, F.d) : Promise.resolve(i)).then(function (c) { if (fotos[dev] === F) { imagenes[dev] = c; if (modo === 'espera') dibujar(); sentar(); apuntados(); } });
+    var p = F.c ? Caras.desempaquetar(i) : null; personas[dev] = p; cabezas[dev] = p && F.c > 1 ? soloCabeza(p, F.c === 3) : null;
+    (p ? (F.c === 3 ? Caras.vestir(p) : Promise.resolve(p)).then(function (q) { return Caras.montar(q, F.d); }) : Promise.resolve(i)).then(function (c) { if (fotos[dev] === F) { imagenes[dev] = c; if (modo === 'espera') dibujar(); sentar(); apuntados(); } });
   };
   i.src = F.datos;
 }
@@ -111,10 +111,11 @@ function publicarCaras() {
   clearTimeout(pendCaras); pendCaras = setTimeout(function () { var m = {}; llegada.forEach(function (k) { if (fotos[k].mini) m[k] = fotos[k].mini; }); if (!dormida) red.enviar('caras', m, true); }, 400);
 }
 // Del encuadre fijo del móvil (cara de 150 px, barbilla en y=290) se queda la cabeza y un poco de cuello, que tapa el muñeco.
-function soloCabeza(p) {
+function soloCabeza(p, muneca) {
   var o = Caras.lienzo(300, 400), c = o.getContext('2d');
+  if (muneca) c.drawImage(p, 0, 0, 300, 400); else { // la cabeza de muñeco ya llega entera del móvil
   c.beginPath(); c.moveTo(0, 0); c.lineTo(300, 0); c.lineTo(300, 200); c.bezierCurveTo(282, 245, 236, 268, 197, 291); c.lineTo(190, 345); c.lineTo(110, 345); c.lineTo(103, 291); c.bezierCurveTo(64, 268, 18, 245, 0, 200); c.closePath();
-  c.filter = 'blur(1.5px)'; c.fill(); c.filter = 'none'; c.globalCompositeOperation = 'source-in'; c.drawImage(p, 0, 0, 300, 400);
+  c.filter = 'blur(1.5px)'; c.fill(); c.filter = 'none'; c.globalCompositeOperation = 'source-in'; c.drawImage(p, 0, 0, 300, 400); }
   // sombra bajo la barbilla y contraluces de teatro, pintados una sola vez
   c.globalCompositeOperation = 'source-atop'; var g = c.createLinearGradient(0, 285, 0, 335); g.addColorStop(0, 'rgba(10,4,20,0)'); g.addColorStop(1, 'rgba(10,4,20,.75)'); c.fillStyle = g; c.fillRect(0, 285, 300, 115);
   var s = Caras.lienzo(300, 400), x = s.getContext('2d'); x.drawImage(o, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffd79a'; x.fillRect(0, 0, 300, 400);
