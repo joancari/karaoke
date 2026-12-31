@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Mando del karaoke</title><link rel="stylesheet" href="../lib/base.css?v=5"></head><body>
-<main class="movil"><header class="cabeza"><h1 class="pega logo"><span class="tocho">El mando del</span> <em class="guion">Karaoke</em></h1></header><p id="que" class="nota" role="status">Buscando la tele…</p>
+<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=6"></head><body>
+<main class="movil"><header class="cabeza"><h1><img src="../img/letrero.webp" alt="Nochevaila" width="1800" height="520"></h1><!-- propuesta: quitar esta línea para no usar el subtítulo --><p class="neon luz">The Late Aila Show</p></header><p id="que" class="nota" role="status">Buscando la tele…</p>
 <div class="botones"><button class="ancho grande" data-c="girar">Girar la ruleta</button>
 <button data-c="pausa" class="sec">Pausa / seguir</button><button data-c="saltar" class="sec">Saltar canción</button>
 <button data-c="auto" id="auto" class="sec ancho">Giro automático</button></div>
 <h2 id="cuantas">En la ruleta</h2><div id="cola"></div>
 <h2>Al acabar la fiesta</h2><p class="nota">Borra de la tele las fotos, los nombres y la lista, y crea un QR nuevo. El de ahora dejará de valer.</p><button id="borrar" class="sec entero">Borrar todo</button></main>
-<script src="../lib/mqtt.min.js?v=5"></script><script src="../lib/red.js?v=5"></script><script>
+<script src="../lib/mqtt.min.js?v=6"></script><script src="../lib/red.js?v=6"></script><script>
 var $ = function (i) { return document.getElementById(i); }, estado = null, clave = location.hash.slice(1) || leer('clave', '');
 if (clave) guardar('clave', clave);
 var llave = null, vieja = 0;
@@ -31,13 +31,13 @@ function pintar() {
   if (!clave) { $('que').textContent = 'Falta la clave: abre el enlace completo del mando.'; return; }
   if (!estado) return;
   var a = estado.ahora;
-  $('que').textContent = a ? a.nombre + ': ' + a.cancion : estado.modo === 'girando' ? 'Girando…' : 'Esperando el próximo giro';
+  $('que').textContent = a ? a.nombre + (a.nombre2 ? ' y ' + a.nombre2 : '') + ': ' + a.cancion : estado.modo === 'girando' ? 'Girando…' : 'Esperando el próximo giro';
   $('auto').textContent = 'Giro automático: ' + (estado.auto ? 'sí' : 'no');
   $('cuantas').textContent = 'En la ruleta: ' + estado.cola.length;
   $('cola').textContent = '';
   estado.cola.forEach(function (p) {
     var f = el('div', 'fila'), d = el('div'), b = el('button', 'sec', 'Quitar');
-    d.appendChild(el('b', '', p.nombre)); d.appendChild(el('span', '', p.cancion));
+    d.appendChild(el('b', '', p.nombre + (p.nombre2 ? ' y ' + p.nombre2 : ''))); d.appendChild(el('span', '', p.cancion));
     b.onclick = function () { mandar('quitar', p.id); }; f.appendChild(d); f.appendChild(b); $('cola').appendChild(f);
   });
 }

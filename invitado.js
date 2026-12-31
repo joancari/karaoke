@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var MAX = 3, yo = leer('yo', null) || nuevoId(); guardar('yo', yo);
-var mias = leer('mias', []), estado = null, avisoFijo = 0, foto = leer('foto', null), nombre = leer('nombre', '');
+var mias = leer('mias', []), estado = null, avisoFijo = 0, foto = leer('perfil', null), caras = {}, nombre = leer('nombre', '');
 
 // La clave de la fiesta llega en el QR; se recuerda por si se recarga la página.
 var clave = location.hash.slice(1), llave = null;
@@ -10,7 +10,8 @@ if (/^[\w-]{22}$/.test(clave)) {
 } else clave = leer('sala', '');
 if (clave) llave = importar(clave);
 
-var red = clave && conectar(['estado'], function () { return llave; }, function (e) {
+var red = clave && conectar(['estado', 'caras'], function () { return llave; }, function (e, canal) {
+  if (canal === 'caras') { caras = e; if ($('hoja').open) pintarParejas(); return; }
   if (!e.n || (estado && e.n < estado.n)) return;
   if (!estado) $('aviso').hidden = true;
   estado = e; repasar();
@@ -18,41 +19,45 @@ var red = clave && conectar(['estado'], function () { return llave; }, function 
 function () { decir('Este código ya no vale. Vuelve a escanear el QR de la tele.'); });
 
 function ver(q) { ['sinqr', 'ficha', 'canciones'].forEach(function (i) { $(i).hidden = i !== q; }); scrollTo(0, 0); }
-function fondo(e, f) { e.style.backgroundImage = f ? 'url(' + f.datos + ')' : ''; }
+function fondo(e, f) { e.style.backgroundImage = f ? 'url(' + f.vista + ')' : ''; }
 function pintarFicha() {
   fondo($('marcoFoto'), foto); $('textoFoto').hidden = $('textoFoto2').hidden = !!foto; $('nombre').value = nombre;
 }
-var normal = '', recortada = null, decorado = Math.floor(Math.random() * Recorte.fondos), turno = 0;
-function comprimir(c) { var q = .8, d; do { d = c.toDataURL('image/jpeg', q); q -= .1; } while (d.length > 48000 && q > .2); return d; }
-function usar(datos) {
-  foto = { id: nuevoId(), datos: datos }; pintarFicha();
+var normal = null, recortada = null, decorado = Math.floor(Math.random() * 4), turno = 0;
+function usar(f) {
+  foto = f; f.id = nuevoId(); pintarFicha();
   // Si ya ha entrado cuando termina el recorte, se actualiza sola.
-  if ($('ficha').hidden) { guardar('foto', foto); fondo($('miFoto'), foto); mandarFoto(); }
+  if ($('ficha').hidden) { guardar('perfil', foto); fondo($('miFoto'), foto); mandarFoto(); }
 }
-function botonesFoto(estado) { // 'nada', 'recortando', 'recortada', 'normal'
+function usarNormal() { usar({ datos: Caras.jpeg(normal, 48000), vista: Caras.jpeg(normal, 48000), mini: Caras.mini(normal), c: 0, d: 0 }); }
+function usarRecorte() {
+  var t = turno, d = decorado % 4, p = recortada;
+  return Caras.montar(p, d).then(function (c) { if (t === turno) usar({ datos: Caras.empaquetar(p), vista: Caras.jpeg(c, 48000), mini: Caras.mini(c), c: 1, d: d }); });
+}
+function botonesFoto(estado) { // 'recortando', 'recortada', 'normal'
   $('estadoFoto').hidden = estado !== 'recortando'; $('ajustes').hidden = !recortada;
   $('otroFondo').hidden = estado !== 'recortada'; $('conRecorte').textContent = estado === 'recortada' ? 'Sin recorte' : 'Con recorte';
 }
-$('otroFondo').onclick = function () { decorado++; usar(comprimir(Recorte.montar(recortada, decorado))); };
+$('otroFondo').onclick = function () { decorado++; usarRecorte(); };
 $('conRecorte').onclick = function () {
-  if (this.textContent === 'Sin recorte') { usar(normal); botonesFoto('normal'); }
-  else { usar(comprimir(Recorte.montar(recortada, decorado))); botonesFoto('recortada'); }
+  if (this.textContent === 'Sin recorte') { usarNormal(); botonesFoto('normal'); }
+  else { usarRecorte(); botonesFoto('recortada'); }
 };
 $('foto').onchange = function () {
   var a = this.files[0], entrada = this; if (!a) return;
   var u = URL.createObjectURL(a), im = new Image(), t = ++turno;
   im.onload = function () {
     // Recorte vertical 3:4, algo por encima del centro, donde suele estar la cara.
-    var W = 300, H = 400, s = Math.max(W / im.naturalWidth, H / im.naturalHeight), c = document.createElement('canvas'); c.width = W; c.height = H;
+    var W = 300, H = 400, s = Math.max(W / im.naturalWidth, H / im.naturalHeight), c = Caras.lienzo(W, H);
     c.getContext('2d').drawImage(im, (W - im.naturalWidth * s) / 2, (H - im.naturalHeight * s) * .4, im.naturalWidth * s, im.naturalHeight * s);
-    recortada = null; normal = comprimir(c); entrada.value = ''; usar(normal); botonesFoto('recortando');
+    recortada = null; normal = c; entrada.value = ''; usarNormal(); botonesFoto('recortando');
     // La foto normal ya vale; el recorte la sustituye si llega.
     var limite = new Promise(function (_, no) { setTimeout(no, 40000, new Error('tarda demasiado')); });
     setTimeout(function () {
       Promise.race([Recorte.persona(im), limite]).then(function (p) {
         if (t !== turno) return;
         if (!p) { botonesFoto('normal'); return; }
-        recortada = p; usar(comprimir(Recorte.montar(p, decorado))); botonesFoto('recortada');
+        recortada = p; return usarRecorte().then(function () { botonesFoto('recortada'); });
       }).catch(function (e) { console.warn(e); if (t === turno) botonesFoto('normal'); }).then(function () { URL.revokeObjectURL(u); });
     }, 60);
   };
@@ -63,11 +68,11 @@ $('entrar').onclick = function () {
   var n = $('nombre').value.trim();
   if (!foto) { decir('Falta tu foto.', 4000); return; }
   if (!n) { decir('Falta tu nombre.', 4000); $('nombre').focus(); return; }
-  nombre = n; guardar('nombre', n); guardar('foto', foto); mandarFoto(); entrar();
+  nombre = n; guardar('nombre', n); guardar('perfil', foto); mandarFoto(); entrar();
 };
 $('editar').onclick = function () { pintarFicha(); ver('ficha'); };
 function entrar() { fondo($('miFoto'), foto); $('miNombre').textContent = nombre; ver('canciones'); }
-function mandarFoto() { red.enviar('pedir', { t: 'foto', dev: yo, id: foto.id, datos: foto.datos }); }
+function mandarFoto() { red.enviar('pedir', { t: 'perfil', dev: yo, nombre: nombre, id: foto.id, datos: foto.datos, mini: foto.mini, c: foto.c, d: foto.d }); }
 
 function decir(t, ms) {
   $('aviso').textContent = t; $('aviso').hidden = false;
@@ -88,16 +93,18 @@ function repasar() {
 // Se reenvía hasta que la tele confirma que la tiene.
 setInterval(function () {
   if (!red || !foto || !nombre || !estado) return;
-  if ((estado.fotos || {})[yo] !== foto.id && $('ficha').hidden) mandarFoto();
+  var P = (estado.fotos || {})[yo]; if ((!P || P.f !== foto.id || P.n !== nombre) && $('ficha').hidden) mandarFoto();
   mias.forEach(function (p) { if (situacion(p) === 'enviando') red.enviar('pedir', p); });
 }, 4000);
 
 function pintarMias() {
-  $('mias').hidden = !mias.length; $('listaMias').textContent = '';
-  mias.forEach(function (p) {
-    var s = situacion(p), f = el('div', 'fila'), d = el('div');
+  // Las que ha pedido él y los dúos a los que le han apuntado.
+  var L = mias.concat(estado ? estado.cola.concat(estado.ahora || []).filter(function (p) { return p.con === yo; }) : []);
+  $('mias').hidden = !L.length; $('listaMias').textContent = '';
+  L.forEach(function (p) {
+    var s = situacion(p), f = el('div', 'fila'), d = el('div'), otro = p.con ? (p.con === yo ? p.nombre : p.nombre2) : '';
     d.appendChild(el('b', '', p.cancion));
-    d.appendChild(el('span', '', { ahora: '¡Te toca! Al micro', cola: 'En la ruleta', enviando: 'Enviando a la tele…' }[s]));
+    d.appendChild(el('span', '', (otro ? 'A dúo con ' + otro + '. ' : '') + { ahora: otro ? '¡Os toca! Al micro' : '¡Te toca! Al micro', cola: 'En la ruleta', enviando: 'Enviando a la tele…' }[s]));
     f.appendChild(d);
     if (s !== 'ahora') {
       var b = el('button', 'sec', 'Quitar');
@@ -110,13 +117,30 @@ function pintarMias() {
     $('listaMias').appendChild(f);
   });
 }
-function pedir(cancion, vid, otros) {
-  if (mias.length >= MAX) { decir('Ya tienes ' + MAX + ' canciones en la ruleta. Quita una o espera a que salga.', 5000);  return false; }
-  if (mias.some(function (p) { return p.vid === vid; })) { decir('Esa ya la has pedido.', 4000);  return false; }
-  var p = { t: 'pedir', id: nuevoId(), dev: yo, nombre: nombre, cancion: cancion, vid: vid, otros: otros || [] };
-  mias.push(p); guardar('mias', mias); red.enviar('pedir', p);
-  pintarMias(); decir('¡Pedida! ' + cancion, 4000);  return true;
+/* Al pedir se elige: en solitario o a dúo con alguien que ya tenga perfil. */
+var pendiente = null;
+function pedir(cancion, vid, otros, alPedir) {
+  if (mias.length >= MAX) { decir('Ya tienes ' + MAX + ' canciones en la ruleta. Quita una o espera a que salga.', 5000); return; }
+  if (mias.some(function (p) { return p.vid === vid; })) { decir('Esa ya la has pedido.', 4000); return; }
+  pendiente = { cancion: cancion, vid: vid, otros: otros || [], fin: alPedir };
+  $('hojaCancion').textContent = cancion; pintarParejas(); $('hoja').showModal();
 }
+function confirmar(con, nombre2) {
+  var q = pendiente, p = { t: 'pedir', id: nuevoId(), dev: yo, nombre: nombre, cancion: q.cancion, vid: q.vid, otros: q.otros };
+  if (con) { p.con = con; p.nombre2 = nombre2; }
+  $('hoja').close(); mias.push(p); guardar('mias', mias); red.enviar('pedir', p); pintarMias();
+  decir('¡Pedida! ' + q.cancion + (con ? ', a dúo con ' + nombre2 : ''), 4000); if (q.fin) q.fin();
+}
+function pintarParejas() {
+  var F = estado && estado.fotos || {}, L = $('parejas'), K = Object.keys(F).filter(function (k) { return k !== yo && F[k].n; }); L.textContent = '';
+  K.sort(function (a, b) { return F[a].n.localeCompare(F[b].n); }).forEach(function (k) {
+    var b = el('button', 'pareja'), i = el('i'); if (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(caras[k])) i.style.backgroundImage = 'url(' + caras[k] + ')';
+    b.appendChild(i); b.appendChild(el('b', '', F[k].n)); b.onclick = function () { confirmar(k, F[k].n); }; L.appendChild(b);
+  });
+  if (!K.length) L.appendChild(el('p', 'nota', 'Aún no hay nadie más. Cuando los demás creen su perfil, saldrán aquí.'));
+}
+$('solo').onclick = function () { confirmar(); };
+$('cancelar').onclick = function () { $('hoja').close(); };
 function plano(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function pintarLista() {
   var q = plano($('buscar').value).split(/\s+/).filter(Boolean), l = $('lista'), hay = 0; l.textContent = '';
@@ -126,7 +150,7 @@ function pintarLista() {
     hay++;
     var f = el('div', 'fila'), d = el('div'), b = el('button', '', 'Pedir');
     d.appendChild(el('b', '', c[0])); d.appendChild(el('span', '', c[1]));
-    b.onclick = function () { if (pedir(c[0] + ' – ' + c[1], c[2][0], c[2].slice(1))) { $('buscar').value = ''; pintarLista(); } };
+    b.onclick = function () { pedir(c[0] + ' – ' + c[1], c[2][0], c[2].slice(1), function () { $('buscar').value = ''; pintarLista(); }); };
     f.appendChild(d); f.appendChild(b); l.appendChild(f);
   });
   if (!hay) l.appendChild(el('p', 'nota', 'No está en la lista. Puedes pegar un enlace de YouTube aquí arriba.'));
@@ -143,7 +167,7 @@ $('pegar').onclick = function () {
   }, function () { return {}; }).then(function (d) {
     b.disabled = false;
     if (!d) { decir('YouTube no deja poner ese vídeo aquí. Prueba con otra versión.', 6000);  return; }
-    if (pedir((t || d.title || 'Canción de YouTube').slice(0, 90), m[1])) { $('enlace').value = ''; $('titulo').value = ''; }
+    pedir((t || d.title || 'Canción de YouTube').slice(0, 90), m[1], [], function () { $('enlace').value = ''; $('titulo').value = ''; });
   });
 };
 pintarLista(); pintarMias(); pintarFicha();
