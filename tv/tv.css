@@ -17,7 +17,8 @@ button:focus{outline:4px solid #ffc27a;outline-offset:5px}
 /* columna izquierda, sobre el telón */
 #lado{left:28px;top:44px;width:330px;display:flex;flex-direction:column;align-items:flex-start;gap:20px}
 #cuantas{font-family:var(--epoca);font-weight:900;color:var(--crema);font-size:30px;margin:6px 0 0 16px}
-#girar{margin-left:16px}
+#escena #girar{margin-left:16px;font-size:25px;padding:0 20px;white-space:nowrap}
+#proxima{font-size:25px;font-weight:700;margin-left:16px;text-shadow:0 2px 4px #000}
 #entrada{left:1604px;top:64px;width:252px}
 #qr{background:#fff;padding:18px;border-radius:4px}
 svg{display:block;width:100%;height:100%}

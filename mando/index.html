@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=11"></head><body>
-<main class="movil"><header class="cabeza"><h1><img src="../img/logo.webp?v=11" alt="Nochevaila, Altea" width="1524" height="360"></h1></header><p id="que" class="nota" role="status">Buscando la tele…</p>
-<div class="botones"><button class="ancho grande" data-c="girar">Girar la ruleta</button>
-<button data-c="pausa" class="sec">Pausa / seguir</button><button data-c="saltar" class="sec">Saltar canción</button>
-<button data-c="auto" id="auto" class="sec ancho">Giro automático</button></div>
+<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=13"></head><body>
+<main class="movil"><header class="cabeza"><h1><img src="../img/logo.webp?v=12" alt="Nochevaila, Altea" width="1524" height="438"></h1></header><p id="que" class="nota" role="status">Buscando la tele…</p>
+<div class="botones"><button class="ancho grande" data-c="girar" id="girar" disabled>¡Siguiente canción!</button>
+<button data-c="pausa" class="sec">Pausa / seguir</button><button data-c="saltar" class="sec">Cortar la que suena</button>
+<button data-c="auto" id="auto" class="sec ancho">Siguiente automática</button></div>
 <h2 id="cuantas">En la ruleta</h2><div id="cola"></div>
 <h2>Al acabar la fiesta</h2><p class="nota">Borra de la tele las fotos, los nombres y la lista, y crea un QR nuevo. El de ahora dejará de valer.</p><button id="borrar" class="sec entero">Borrar todo</button></main>
-<script src="../lib/mqtt.min.js?v=11"></script><script src="../lib/red.js?v=11"></script><script>
+<script src="../lib/mqtt.min.js?v=13"></script><script src="../lib/red.js?v=13"></script><script>
 var $ = function (i) { return document.getElementById(i); }, estado = null, clave = location.hash.slice(1) || leer('clave', '');
 if (clave) guardar('clave', clave);
 var llave = null, vieja = 0;
@@ -31,8 +31,9 @@ function pintar() {
   if (!clave) { $('que').textContent = 'Falta la clave: abre el enlace completo del mando.'; return; }
   if (!estado) return;
   var a = estado.ahora;
-  $('que').textContent = a ? a.nombre + (a.nombre2 ? ' y ' + a.nombre2 : '') + ': ' + a.cancion : estado.modo === 'girando' ? 'Girando…' : 'Esperando el próximo giro';
-  $('auto').textContent = 'Giro automático: ' + (estado.auto ? 'sí' : 'no');
+  $('que').textContent = a ? a.nombre + (a.nombre2 ? ' y ' + a.nombre2 : '') + ': ' + a.cancion : estado.modo === 'girando' ? 'Eligiendo canción…' : 'Nadie cantando ahora mismo';
+  $('auto').textContent = 'Siguiente automática: ' + (estado.auto ? 'sí' : 'no');
+  $('girar').disabled = estado.modo !== 'espera' || !estado.cola.length;
   $('cuantas').textContent = 'En la ruleta: ' + estado.cola.length;
   $('cola').textContent = '';
   estado.cola.forEach(function (p) {

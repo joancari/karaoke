@@ -184,7 +184,7 @@ function pintarCuenta() {
   var c = cola.length;
   $('cuantas').textContent = !c ? 'Aún no hay canciones' : (c === 1 ? '1 canción' : c + ' canciones');
   $('pista').textContent = c ? c + ' en la ruleta' : 'Escanea y pide la tuya';
-  $('girar').disabled = !c; $('girar').textContent = cuenta ? 'Girar · ' + cuenta : 'Girar';
+  $('girar').disabled = !c; $('proxima').textContent = cuenta ? 'La siguiente, en ' + cuenta : '';
 }
 function esperar() {
   poner('espera'); ahora = null; dibujar(); sentar(); Array.prototype.forEach.call($('gradas').children, function (s) { s.classList.remove('fuera'); });
@@ -284,7 +284,7 @@ function cantar(p) {
   $('cantaNombre').textContent = quien(p); $('cantaCancion').textContent = p.cancion;
   $('cantaFoto').textContent = ''; [p.dev, p.con].forEach(function (d) { if (d) $('cantaFoto').appendChild(figura(d)); }); publicar(); $('seguir').focus();
   if (ytListo) yt.loadVideoById(suena); else crearPlayer(suena);
-  luego(function () { if (!sonando()) $('pista').textContent = 'Si no arranca, pulsa Seguir o Saltar'; }, 12000);
+  luego(function () { if (!sonando()) $('pista').textContent = 'Si no arranca, pulsa Seguir o Cortar'; }, 12000);
 }
 function sonando() { try { return yt.getPlayerState() === 1; } catch (e) { return false; } }
 function crearPlayer(vid) {
@@ -307,7 +307,7 @@ function crearPlayer(vid) {
 function pausa() { if (modo !== 'canta' || !ytListo) return; if (sonando()) yt.pauseVideo(); else yt.playVideo(); }
 // Si la canción acaba sola, el público aplaude; si se salta, se vuelve sin más.
 function terminar(entera) {
-  if (modo === 'aplauso') { esperar(); return; }
+  if (modo === 'aplauso') { esperar(); publicar(); return; }
   if (modo !== 'canta' && modo !== 'gana') return;
   if (ytListo) yt.stopVideo();
   var p = ahora; if (p) hechas.push(p.id);
@@ -319,7 +319,7 @@ function aplaudir(p) {
   $('estrellas').textContent = ''; D.forEach(function (d) { $('estrellas').appendChild(figura(d)); });
   $('bravo').textContent = 'Bravo, ' + quien(p);
   Array.prototype.forEach.call($('gradas').children, function (s) { s.classList.toggle('fuera', D.indexOf(s.dataset.dev) >= 0); });
-  aplauso(7, 1); luego(esperar, 7000);
+  aplauso(7, 1); luego(function () { esperar(); publicar(); }, 7000);
 }
 // Aplauso sintetizado: cientos de palmadas cortas de ruido, cada una con su tono, repartidas por el estéreo.
 var palmas = null;
