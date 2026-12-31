@@ -85,9 +85,7 @@ svg{display:block;width:100%;height:100%}
 .chapa:empty:after{content:none}
 .silla:nth-child(5n+2) .chapa{--b:#ff9b3d}.silla:nth-child(5n+3) .chapa{--b:#4fe07a}.silla:nth-child(5n+4) .chapa{--b:#ffe04a}.silla:nth-child(5n+5) .chapa{--b:#ff6ac1}.silla .chapa:empty{--b:#24477d}
 #mesa{left:0;top:896px;width:1920px;height:184px;background:url(../img/plato-noche2.jpg?v=17) 0 -896px/1920px 1080px;z-index:4;pointer-events:none}
-.entrando .ocupante{animation:pasea var(--dur) linear}
 .entrando .figura{animation:bota .42s ease-in-out infinite alternate}
-.sentandose .ocupante{animation:sienta .6s cubic-bezier(.3,1.5,.5,1)}
 @keyframes pasea{from{transform:translate(var(--desde),-54px)}to{transform:translate(0,-54px)}}
 @keyframes bota{from{transform:translateY(5px) rotate(-1.6deg)}to{transform:translateY(-9px) rotate(1.6deg)}}
 @keyframes sienta{from{transform:translateY(-54px)}to{transform:none}}
@@ -219,3 +217,36 @@ footer button{font-size:calc(2.8*var(--u));min-height:calc(7.4*var(--u));padding
 #cabecera p{transition:opacity .5s}
 #cabecera:after{content:"";position:absolute;inset:0;background:#02030c;opacity:0;transition:opacity .7s;z-index:1}
 [data-paso=b] #cabecera:after,[data-paso=c] #cabecera:after{opacity:.82}[data-paso="3"] #cabecera:after,[data-paso="4"] #cabecera:after{opacity:.5}
+
+/* pasarela */
+#pasarela{inset:0;z-index:7;overflow:hidden;background:#04081f url(../img/pasarela.jpg?v=25) 0 0/1920px 1080px;visibility:hidden;opacity:0;transition:opacity .4s}
+.desfile #pasarela{visibility:visible;opacity:1}
+.desfile #toast,.desfile #letrero{visibility:hidden}
+#pasarela>*,.palco,.palco>b,.modelo{position:absolute;left:0;top:0}
+#pasarela #pasNombre{width:1920px;text-align:center;top:22px;height:330px;line-height:330px;font-family:var(--epoca);font-weight:900;white-space:nowrap;color:#fff1cf;-webkit-text-stroke:.05em #b9802c;paint-order:stroke fill;text-shadow:0 .02em 0 #9a6a22,0 .04em 0 #83591c,0 .06em 0 #6a4715,0 .12em .14em #000b;opacity:0}
+#pasarela #pasNombre.sale{opacity:1;animation:golpe .5s cubic-bezier(.2,1.5,.4,1)}
+#andando{z-index:3}#palcos{z-index:2}
+.modelo{width:704px;height:1405px;transform-origin:50% 100%;will-change:transform}
+.cuerpazo{position:absolute;inset:0;transform-origin:50% 100%}
+.modelo .figura{left:0;top:0;bottom:auto;width:704px;height:980px}
+.pierna{position:absolute;top:880px;width:267px;height:527px;transform-origin:50% 0}
+.pierna.i{left:153px}.pierna.d{left:284px}
+.anda .cuerpazo{animation:contonea .56s ease-in-out infinite alternate}
+.anda .pierna{animation:zancada .28s ease-in-out infinite alternate}.anda .pierna.d{animation-delay:-.28s}
+@keyframes contonea{from{transform:rotate(-1.8deg)}to{transform:rotate(1.8deg)}}
+@keyframes zancada{from{transform:none}to{transform:translateY(-26px) scaleY(.9)}}
+.posa .b,.mira .b{visibility:visible}.posa .a,.mira .a{visibility:hidden}
+.posa .cuerpazo{animation:bota .36s ease-in-out infinite alternate}
+.mira .cuerpazo{animation:salta var(--ritmo2,.3s) ease-in-out infinite alternate}
+.mira .pierna{display:none}
+@keyframes salta{to{transform:translateY(-34px)}}
+.palco>b{width:500px;height:136px;box-sizing:border-box;transform-origin:50% 0;border:6px solid #5fd4ff;border-radius:22px;background:linear-gradient(#5b9cf0 0,#2560bd 46%,#0d3282 52%,#164aa6);box-shadow:0 0 0 4px #04102e,0 10px 30px #000a;color:#fff;font:900 66px/116px var(--epoca);text-align:center;overflow:hidden;text-shadow:0 3px 4px #03102e}
+.palco:nth-child(5n+2)>b{border-color:#ff9b3d}.palco:nth-child(5n+3)>b{border-color:#4fe07a}.palco:nth-child(5n+4)>b{border-color:#ffe04a}.palco:nth-child(5n+5)>b{border-color:#ff6ac1}
+#luces i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#fff6dc 0 12%,#ffcf6ecc 26%,#ff9d2a55 48%,#ff9d2a00 70%);opacity:0}
+.desfile #luces i{animation:enciende .5s ease-out both}
+@keyframes enciende{from{opacity:0}35%{opacity:1}to{opacity:.55}}
+#pasarela u{width:260px;height:260px;opacity:0;background:radial-gradient(#fff 0 6%,#dbe8ff99 16%,#9cc2ff33 40%,#9cc2ff00 70%);z-index:4}
+#pasarela u:nth-of-type(1){left:90px;top:360px}#pasarela u:nth-of-type(2){left:1560px;top:420px}#pasarela u:nth-of-type(3){left:360px;top:230px}#pasarela u:nth-of-type(4){left:1290px;top:260px}#pasarela u:nth-of-type(5){left:20px;top:620px}#pasarela u:nth-of-type(6){left:1660px;top:640px}
+.flash u{animation:flash .32s linear}.flash u:nth-of-type(2){animation-delay:.12s}.flash u:nth-of-type(3){animation-delay:.3s}.flash u:nth-of-type(4){animation-delay:.52s}.flash u:nth-of-type(5){animation-delay:.7s}.flash u:nth-of-type(6){animation-delay:.95s}
+@keyframes flash{15%{opacity:1}100%{opacity:0}}
+.saludo .silla:not(.vacia) .muneco .b{visibility:visible}.saludo .silla:not(.vacia) .muneco .a{visibility:hidden}

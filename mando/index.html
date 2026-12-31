@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=24"></head><body>
+<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=25"></head><body>
 <main class="movil"><header class="cabeza"><h1><img src="../img/logo.webp?v=12" alt="Nochevaila, Altea" width="1524" height="438"></h1></header><p id="que" class="nota" role="status">Buscando la tele…</p>
 <div class="botones">
 <button class="ancho grande" id="principal" hidden></button><p id="pie" class="nota ancho"></p>
@@ -10,7 +10,7 @@
 <h2 id="cuantas">En la ruleta</h2><div id="cola"></div>
 <h2>Al acabar la fiesta</h2><p class="nota">Borra de la tele las fotos, los nombres y la lista, y crea un QR nuevo. El de ahora dejará de valer.</p><button id="borrar" class="sec entero">Borrar todo</button>
 <h2>Si algo se ve mal</h2><button id="info" class="sec entero">Mostrar los datos de la tele</button></main>
-<script src="../lib/mqtt.min.js?v=24"></script><script src="../lib/red.js?v=24"></script><script>
+<script src="../lib/mqtt.min.js?v=25"></script><script src="../lib/red.js?v=25"></script><script>
 var $ = function (i) { return document.getElementById(i); }, estado = null, clave = location.hash.slice(1) || leer('clave', '');
 if (clave) guardar('clave', clave);
 var llave = null, vieja = 0, invitados = '';
@@ -50,10 +50,10 @@ function pintar() {
     telon: ['inicio', 'Inicio', 'Se abre el telón y empieza la cabecera.'],
     cabecera: ['saltar', 'Saltar la cabecera', ''],
     sala: estado.empezado ? ['qr', 'Volver al plató', ''] : ['inicio', 'Inicio', gente.length ? 'Ya dentro (' + gente.length + '): ' + gente.join(', ') + '. Al pulsar, entra todo el mundo al plató.' : 'Aún no ha entrado nadie.'],
-    espera: ['girar', '¡Siguiente canción!', estado.cola.length ? '' : 'Aún no hay canciones pedidas.'],
+    espera: estado.entrada ? ['saltar', 'Saltar la entrada', 'Están entrando de una en una. Al acabar, empieza la cuenta para la primera canción.'] : ['girar', '¡Siguiente canción!', estado.cola.length ? '' : 'Aún no hay canciones pedidas.'],
     aplauso: ['saltar', 'Terminar el aplauso', '']
   }[m], g = $('principal');
-  g.hidden = !P; $('pie').textContent = P ? P[2] : ''; if (P) { g.dataset.c = P[0]; g.textContent = P[1]; g.disabled = (m === 'espera' && !estado.cola.length) || (m === 'sala' && !estado.empezado && !gente.length); }
+  g.hidden = !P; $('pie').textContent = P ? P[2] : ''; if (P) { g.dataset.c = P[0]; g.textContent = P[1]; g.disabled = (m === 'espera' && !estado.entrada && !estado.cola.length) || (m === 'sala' && !estado.empezado && !gente.length); }
   document.querySelectorAll('[data-en]').forEach(function (b) { b.hidden = b.dataset.en.split(' ').indexOf(m) < 0; });
   $('compartir').hidden = !invitados;
   $('cuantas').textContent = 'En la ruleta: ' + estado.cola.length;

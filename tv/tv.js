@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 24, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 25, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -78,7 +78,7 @@ function comprobar(c) {
 }
 function mandato(d) {
   if (d.c === 'girar') girar();
-  if (d.c === 'saltar') { if (modo === 'cabecera') finCabecera(); else terminar(); }
+  if (d.c === 'saltar') { if (modo === 'cabecera') finCabecera(); else if (presentando) finDesfile(true); else terminar(); }
   if (d.c === 'inicio') inicio();
   if (d.c === 'qr') mostrarQR();
   if (d.c === 'info') { $('info').hidden = !$('info').hidden; if (!$('info').hidden) informe(); }
@@ -197,17 +197,70 @@ function marcar() {
   });
 }
 function entrar() {
-  if (entrando || !entradas.length) return;
-  var dev = entradas[0]; if (modo !== 'espera') return; // con una canción sonando no se tapa el vídeo: entra al acabar
-  var s = Array.prototype.filter.call($('gradas').children, function (x) { return x.dataset.dev === dev; })[0];
-  if (!s) { entradas.shift(); entrar(); return; }
-  if (!imagenes[dev]) return; // cargar() vuelve a llamar
-  entrando = true; var o = s.children[1], pasos = 2080 - s.offsetLeft, dur = presentando ? 700 + pasos * .5 : 1100 + pasos * .9;
-  o.style.setProperty('--desde', pasos + 'px'); o.style.setProperty('--dur', dur + 'ms');
-  s.classList.remove('vacia'); s.classList.add('entrando'); toast(fotos[dev].n + ' ya está en el plató');
-  aplauso(dur / 1000 + 1, presentando ? .22 : .35);
-  setTimeout(function () { s.classList.remove('entrando'); s.classList.add('sentandose'); pitido(220, .12, .12); entradas.shift(); s.children[2].textContent = fotos[dev] ? fotos[dev].n : ''; }, dur);
-  setTimeout(function () { s.classList.remove('sentandose'); entrando = false; if (presentando && !entradas.length) { presentando = false; musica(false); if (modo === 'espera') { esperar(); publicar(); } } sentar(); }, dur + 650);
+  if (entrando || !entradas.length || modo !== 'espera') return; // con una canción sonando no se tapa el vídeo: entra al acabar
+  var dev = entradas[0]; if (!fotos[dev]) { entradas.shift(); entrar(); return; }
+  if (!cabezas[dev]) return; // cargar() vuelve a llamar
+  if (!presentando) { presentando = true; publicar(); }
+  if (cuenta) { pararRelojes(); cuenta = 0; pintarCuenta(); }
+  desfilar(dev);
+}
+/* ---------- pasarela: entran de una en una y el resto les aplaude desde los lados ---------- */
+var desfiladas = [], relojesPas = [];
+function pasLuego(f, ms) { relojesPas.push(setTimeout(f, ms)); }
+// d: distancia a la cámara. En 14 está el punto donde se posa; la imagen de fondo usa la misma perspectiva.
+function enPasarela(d, x) { var k = 14 / d; return 'translate(' + (960 - 352 + (x || 0) * 146 * k).toFixed(1) + 'px,' + (417 + 625 * k - 1405).toFixed(1) + 'px) scale(' + (.6 * k).toFixed(4) + ')'; }
+var PALCO = [[17.5, -5.5], [17.5, 5.5], [24, -6.1], [24, 6.1], [32.5, -6.8], [32.5, 6.8], [43, -7.6], [43, 7.6]];
+(function () { // brillo de las bombillas de los lados, que se encienden a su paso
+  for (var i = 15; i > 0; i--) [-1, 1].forEach(function (l) {
+    var d = 11.4 + i * 2.4, k = 14 / d, b = el('i'); b.style.left = (960 + l * 2.72 * 146 * k).toFixed(1) + 'px'; b.style.top = (417 + 3.96 * 146 * k).toFixed(1) + 'px';
+    b.style.width = b.style.height = Math.round(150 * k) + 'px'; b.style.animationDelay = Math.round(Math.max(0, (49 - d) / 35) * 2500) + 'ms'; $('luces').appendChild(b);
+  });
+})();
+function modelo(dev) {
+  var m = el('div', 'modelo'), c = el('div', 'cuerpazo'), t = Math.max(0, llegada.indexOf(dev)) % 9;
+  ['i', 'd'].forEach(function (l) { var p = new Image(); p.alt = ''; p.className = 'pierna ' + l; p.src = '../img/p' + t + '.webp?v=25'; c.appendChild(p); });
+  c.appendChild(figura(dev)); m.appendChild(c); return m;
+}
+function desfilar(dev) {
+  entrando = true; var P = $('pasarela'), N = $('pasNombre'), n, m = modelo(dev), IDA = 2700, POSE = 1800;
+  N.textContent = ''; N.className = '';
+  if (!document.body.classList.contains('desfile')) {
+    document.body.classList.add('desfile'); $('palcos').textContent = ''; desfiladas = []; if (!bucle) musica(true);
+    // quien ya estaba en el plató también aplaude
+    llegada.filter(function (k) { return entradas.indexOf(k) < 0 && cabezas[k]; }).slice(-8).forEach(function (k) { alPalco(k, modelo(k), false); });
+  }
+  n = desfiladas.length; m.style.transform = enPasarela(14); m.classList.add('anda'); $('andando').textContent = ''; $('andando').appendChild(m);
+  var K = []; for (var i = 0; i <= 14; i++) K.push({ transform: enPasarela(49 - 35 * i / 14) });
+  if (m.animate) m.animate(K, { duration: IDA, easing: 'cubic-bezier(.3,.1,.55,1)' });
+  Array.prototype.forEach.call($('luces').children, function (l) { l.style.animationName = 'none'; }); void P.offsetWidth; Array.prototype.forEach.call($('luces').children, function (l) { l.style.animationName = ''; });
+  aplauso(3.4, .16);
+  pasLuego(function () {
+    var t = fotos[dev] ? fotos[dev].n : ''; m.classList.remove('anda'); m.classList.add('posa');
+    N.textContent = t; N.style.fontSize = Math.min(250, 2300 / Math.max(4, t.length)) + 'px'; N.className = 'sale';
+    P.classList.remove('flash'); void P.offsetWidth; P.classList.add('flash'); ovacion(Math.min(.95, .45 + n * .07));
+  }, IDA - 100);
+  pasLuego(function () {
+    entradas = entradas.filter(function (k) { return k !== dev; }); entrando = false;
+    if (!entradas.length) { finDesfile(true); return; }
+    m.classList.remove('posa'); N.className = ''; alPalco(dev, m, true); pasLuego(entrar, 750);
+  }, IDA + POSE);
+}
+function alPalco(dev, m, andando) {
+  var i = desfiladas.length; desfiladas.push(dev); if (i >= PALCO.length) { m.remove(); return; }
+  var p = PALCO[i], k = 14 / p[0], c = el('div', 'palco'), v = el('b', '', fotos[dev] ? fotos[dev].n : '');
+  m.classList.add('mira'); m.style.transform = enPasarela(p[0], p[1]); m.style.setProperty('--ritmo2', (.26 + (i * 3 % 4) * .03) + 's');
+  v.style.transform = 'translate(' + (960 + p[1] * 146 * k - 250).toFixed(1) + 'px,' + (417 + 295 * k).toFixed(1) + 'px) scale(' + k.toFixed(3) + ')';
+  c.style.zIndex = 60 - Math.round(p[0]); c.appendChild(m); c.appendChild(v); $('palcos').appendChild(c);
+  if (andando && m.animate) m.animate([{ transform: enPasarela(14) }, { transform: enPasarela(p[0], p[1]) }], { duration: 700, easing: 'ease-in-out' });
+}
+function ovacion(v) {
+  sonido('ovacion').then(function (s) { if (!audio || !s || !presentando) return; var o = audio.createBufferSource(), g = audio.createGain(); o.buffer = s; g.gain.value = v; o.connect(g); g.connect(audio.destination); o.start(); });
+}
+function finDesfile(entero) {
+  relojesPas.forEach(clearTimeout); relojesPas = []; entradas = []; entrando = false; desfiladas = []; presentando = false; musica(false);
+  document.body.classList.remove('desfile'); $('andando').textContent = ''; $('palcos').textContent = '';
+  if (entero) { document.body.classList.add('saludo'); setTimeout(function () { document.body.classList.remove('saludo'); }, 2600); }
+  if (modo === 'espera') { esperar(); publicar(); } else sentar();
 }
 // Quien llega a media canción cruza por el pie de la pantalla, sin tapar la letra ni parar nada.
 var pend = 0;
@@ -215,7 +268,7 @@ function luegoPublicar() { clearTimeout(pend); pend = setTimeout(publicar, 150);
 function publicar() {
   if (modo === 'inicio' || dormida) return;
   hechas = hechas.slice(-200); n = Math.max(Date.now(), n + 1);
-  var e = { tele: tele, n: n, modo: modo, ahora: ahora, cola: cola, hechas: hechas, cantadas: cantadas, empezado: empezado, visto: visto, auto: auto, fotos: {} };
+  var e = { tele: tele, n: n, modo: modo, entrada: presentando, ahora: ahora, cola: cola, hechas: hechas, cantadas: cantadas, empezado: empezado, visto: visto, auto: auto, fotos: {} };
   Object.keys(fotos).forEach(function (k) { e.fotos[k] = { f: fotos[k].id, n: fotos[k].n }; });
   guardar('tele', e); red.enviar('estado', e, true);
 }
@@ -225,7 +278,7 @@ function cambio() {
   if (modo === 'espera') { dibujar(); if (!cuenta && !presentando) esperar(); }
 }
 function dormir() {
-  dormida = true; pararRelojes(); if (yt && yt.stopVideo) yt.stopVideo();
+  dormida = true; if (presentando) finDesfile(); pararRelojes(); if (yt && yt.stopVideo) yt.stopVideo();
   document.body.dataset.modo = modo = 'inicio';
   $('otra').hidden = false;
   $('empezar').textContent = 'Usar esta pantalla'; $('empezar').onclick = function () { location.reload(); }; $('empezar').focus();
@@ -290,7 +343,7 @@ function finCabecera() {
   delete document.body.dataset.paso; sala(); publicar();
 }
 var bajadas = {}, sonidos = {}, bucle = null;
-['cabecera', 'entrada'].forEach(function (n) { bajadas[n] = fetch('../son/' + n + '.mp3?v=24').then(function (r) { if (!r.ok) throw new Error('sin sonido'); return r.arrayBuffer(); }).catch(function (e) { console.warn(e); return null; }); });
+['cabecera', 'entrada', 'ovacion'].forEach(function (n) { bajadas[n] = fetch('../son/' + n + '.mp3?v=25').then(function (r) { if (!r.ok) throw new Error('sin sonido'); return r.arrayBuffer(); }).catch(function (e) { console.warn(e); return null; }); });
 function sonido(n) {
   sonidos[n] = sonidos[n] || bajadas[n].then(function (b) { return audio && b ? new Promise(function (si) { audio.decodeAudioData(b, si, function () { si(null); }); }) : null; });
   return sonidos[n];
@@ -423,7 +476,7 @@ function barajar(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { va
 /* ---------- ruleta ---------- */
 function girar() {
   if (modo !== 'espera' || !cola.length) return;
-  if (presentando) { presentando = false; musica(false); entradas = []; }
+  if (presentando) { finDesfile(true); return; }
   // Al azar entre todas, pero nadie canta dos seguidas si hay más gente.
   var otros = cola.filter(function (p) { return ultimo.indexOf(p.dev) < 0 && (!p.con || ultimo.indexOf(p.con) < 0); }), bombo = otros.length ? otros : cola;
   var gana = bombo[azar(bombo.length)];
@@ -603,7 +656,7 @@ qr('qr'); qr('qr2');
 $('empezar').onclick = function () {
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
   try { var r = document.documentElement.requestFullscreen(); if (r) r.catch(function () {}); } catch (e) {}
-  despierta(); if (empezado) esperar(); else if (visto) sala(); else telon(); sonido('cabecera'); sonido('entrada');
+  despierta(); if (empezado) esperar(); else if (visto) sala(); else telon(); sonido('cabecera'); sonido('entrada'); sonido('ovacion'); new Image().src = '../img/pasarela.jpg?v=25';
   for (var t = 0; t < 9; t++) ['a', 'b'].forEach(function (p) { new Image().src = '../img/m' + t + p + '.webp?v=17'; });
   darLlave(); publicar(); publicarCaras(); setTimeout(prepararPalmas, 1500);
 };
