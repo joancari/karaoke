@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 20, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 21, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -104,7 +104,7 @@ function cargar(dev) {
     if (fotos[dev] !== F) return;
     var p = F.c ? Caras.desempaquetar(i) : null; if (F.c === 1 && esMuneca(p)) F.c = 3;
     personas[dev] = p; cabezas[dev] = p && F.c > 1 ? soloCabeza(p, F.c === 3) : null;
-    if (!cabezas[dev]) calva.then(function (b) { if (b && fotos[dev] === F) { cabezas[dev] = soloCabeza(cabezaDe(b, p || i, !!p), true); sentar(); apuntados(); } });
+    if (!cabezas[dev]) calva.then(function (b) { if (b && fotos[dev] === F) { cabezas[dev] = soloCabeza(cabezaDe(b, p || i, !!p), true); if (modo === 'espera') dibujar(); sentar(); apuntados(); } });
     (p ? (F.c === 3 ? Caras.vestir(p) : Promise.resolve(p)).then(function (q) { return Caras.montar(q, F.d); }) : Promise.resolve(i)).then(function (c) { if (fotos[dev] === F) { imagenes[dev] = c; if (modo === 'espera') dibujar(); sentar(); apuntados(); } });
   };
   i.src = F.datos;
@@ -376,6 +376,16 @@ function dibujar() {
   if (lista.length > 16) lista = barajar(lista).slice(0, 16);
   preparar(lista);
 }
+// La cabeza se asoma por un agujero redondo del disco, con aro dorado y sombra por dentro.
+function agujero(c, dev, x, y, r) {
+  var im = cabezas[dev], g; c.save(); c.translate(x, y);
+  c.beginPath(); c.arc(0, 0, r, 0, 7); g = c.createRadialGradient(0, r * .3, r * .1, 0, 0, r); g.addColorStop(0, '#2b4fb0'); g.addColorStop(1, '#0a1640'); c.fillStyle = g; c.fill();
+  c.save(); c.clip();
+  if (im) { var e = r * 1.72 / 270; c.drawImage(im, -150 * e, -160 * e, 300 * e, 400 * e); }
+  g = c.createRadialGradient(0, r * .14, r * .74, 0, r * .1, r * 1.12); g.addColorStop(0, 'rgba(4,6,24,0)'); g.addColorStop(1, 'rgba(4,6,24,.8)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore();
+  var w = Math.max(4, r * .075); g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#8a5a1c'); g.addColorStop(.5, '#e9b95c'); g.addColorStop(1, '#fff0bd'); c.beginPath(); c.arc(0, 0, r, 0, 7); c.lineWidth = w; c.strokeStyle = g; c.stroke();
+  c.restore();
+}
 function preparar(lista) {
   porciones = lista.slice();
   while (porciones.length && porciones.length < 6) porciones = porciones.concat(lista);
@@ -386,13 +396,13 @@ function preparar(lista) {
     c.save(); c.rotate(i * a); // la porción mira hacia arriba
     c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, ARR - a / 2, ARR + a / 2); c.closePath(); c.clip();
     var tono = N % 2 && i === N - 1 ? 2 : i % 2; c.fillStyle = COLORES[tono]; c.fillRect(-R, -R, 2 * R, R + 10);
-    var D = p ? (p.con ? [p.dev, p.con] : [p.dev]) : [], b = a / (D.length || 1);
-    D.forEach(function (dev, j) { // a dúo, media porción para cada uno
-      var im = imagenes[dev]; if (!im) return;
-      c.save(); c.rotate((j - (D.length - 1) / 2) * b); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R - aro, ARR - b / 2, ARR + b / 2); c.closePath(); c.clip();
-      var ancho = 2 * R * Math.sin(Math.min(b, Math.PI) / 2), alto = R - aro, e = Math.max(ancho / im.width, Math.min(alto, ancho * 1.34) / im.height);
-      c.drawImage(im, -im.width * e / 2, -R + aro * .8 - im.height * e * .1, im.width * e, im.height * e); c.restore();
-    });
+    var D = p ? (p.con ? [p.dev, p.con] : [p.dev]) : [], T = R - aro - 14, k = Math.sin(Math.min(a, 1.6) / 2) * .88, r1 = Math.min(112, T * k / (1 + k)), y1 = T - r1;
+    if (D.length === 1) agujero(c, D[0], 0, -y1, r1);
+    else if (D.length) { // a dúo, dos agujeros: juntos si caben y, si no, uno debajo del otro
+      var h = Math.sin(Math.min(a, 1.6) / 4) * .9, r2 = Math.min(96, T * h / (1 + h)), t2 = y1 - r1 - 14, r3 = t2 * k / (1 + k);
+      if (r2 > r3) D.forEach(function (dev, j) { c.save(); c.rotate((j - .5) * a / 2); agujero(c, dev, 0, -(T - r2), r2); c.restore(); });
+      else { agujero(c, D[0], 0, -y1, r1); agujero(c, D[1], 0, -(t2 - r3), r3); }
+    }
     if (p) letrero(c, quien(p), R - aro * .53, a * .86, N > 10 ? 31 : 40, tono === 1 ? '#6d0f1e' : '#f6e7c8');
     c.restore();
     c.save(); c.rotate(i * a - a / 2); c.fillStyle = '#d9a54a'; c.fillRect(-2.5, -R, 5, R); c.restore();
