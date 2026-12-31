@@ -209,9 +209,11 @@ footer button{font-size:calc(2.8*var(--u));min-height:calc(7.4*var(--u));padding
 [data-modo=gana] #teToca{font-size:34px;padding:6px 28px 9px;margin-bottom:10px}
 [data-modo=gana] #cartel span[hidden]{display:none}
 /* durante la canción, solo el vídeo; la barra de abajo sale únicamente si se pide el QR desde el mando */
-#marco{bottom:0}
+#video{background:#000 url(../img/marco.jpg?v=26) 0 0/100% 100%}
+#marco{left:5%;right:5%;top:5%;bottom:5%}
 #video footer{display:none}
-.conqr #marco{bottom:calc(16*var(--u))}
+.conqr #video{background:#000}
+.conqr #marco{left:0;right:0;top:0;bottom:calc(16*var(--u))}
 .conqr #video footer{display:flex}
 #seguir{display:none}
 #cabecera p{transition:opacity .5s}

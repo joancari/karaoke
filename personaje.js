@@ -2,8 +2,8 @@
 var Personaje = (function () {
   var $ = function (i) { return document.getElementById(i); };
   var PIELES = [['Muy clara', '#f6d3bd'], ['Clara', '#ecb894'], ['Media', '#d79a6f'], ['Tostada', '#b5754a'], ['Oscura', '#8a5232'], ['Muy oscura', '#5c3423']];
-  var PELOS = [['corto', 'Corto'], ['rizado', 'Rizado'], ['flequillo', 'Con flequillo'], ['larga', 'Largo'], ['mono', 'Moño'], ['trenzas', 'Trenzas'], ['cresta', 'Cresta'], ['', 'Sin pelo']];
-  var COLORES = [['Negro', '#1b1513'], ['Castaño', '#5b3420'], ['Castaño claro', '#96643a'], ['Rubio', '#e3b04b'], ['Pelirrojo', '#c0522a'], ['Canoso', '#c9ccd2'], ['Rosa', '#ec5aa6'], ['Azul', '#2f7fe0']];
+  var PELOS = [['corto', 'Corto'], ['media', 'Raya en medio'], ['rizado', 'Rizado'], ['flequillo', 'Con flequillo'], ['larga', 'Largo'], ['mono', 'Moño'], ['trenzas', 'Trenzas'], ['cresta', 'Cresta'], ['', 'Sin pelo']];
+  var COLORES = [['Negro', '#1b1513'], ['Castaño oscuro', '#38211a'], ['Castaño', '#5b3420'], ['Castaño claro', '#96643a'], ['Rubio', '#e3b04b'], ['Pelirrojo', '#c0522a'], ['Canoso', '#c9ccd2'], ['Rosa', '#ec5aa6'], ['Azul', '#2f7fe0']];
   // Encuadre fijo que espera la tele: 300x400, óvalo de la cara centrado en (150,194). La foto guardada tiene el óvalo en el centro, con 100 px de radio.
   var CX = 150, CY = 193, RX = 79, RY = 101, CRU = [400, 520], capas = {};
   function capa(n) {

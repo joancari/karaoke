@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 25, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 26, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -656,7 +656,7 @@ qr('qr'); qr('qr2');
 $('empezar').onclick = function () {
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
   try { var r = document.documentElement.requestFullscreen(); if (r) r.catch(function () {}); } catch (e) {}
-  despierta(); if (empezado) esperar(); else if (visto) sala(); else telon(); sonido('cabecera'); sonido('entrada'); sonido('ovacion'); new Image().src = '../img/pasarela.jpg?v=25';
+  despierta(); if (empezado) esperar(); else if (visto) sala(); else telon(); sonido('cabecera'); sonido('entrada'); sonido('ovacion'); ['pasarela.jpg?v=25', 'marco.jpg?v=26'].forEach(function (f) { new Image().src = '../img/' + f; });
   for (var t = 0; t < 9; t++) ['a', 'b'].forEach(function (p) { new Image().src = '../img/m' + t + p + '.webp?v=17'; });
   darLlave(); publicar(); publicarCaras(); setTimeout(prepararPalmas, 1500);
 };
