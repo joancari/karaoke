@@ -13,7 +13,7 @@ h1,h2,h3,p{margin:0}
 .relieve,#bravo,#entrada p{color:#fff;-webkit-text-stroke:.09em #c8973a;paint-order:stroke fill;text-shadow:0 .03em 0 #8f6a2a,0 .055em 0 #7a5a24,0 .08em 0 #5d4319,0 .16em .12em #000c}
 /* móvil */
 .movil{max-width:560px;margin:0 auto;padding:0 20px 60px}
-body:has(.movil){background:linear-gradient(#08143500 90px,#081435 262px),url(../img/altea.jpg) center top/auto 270px repeat-x var(--noche)}
+body:has(.movil){background:linear-gradient(#08143500 90px,#081435 262px),url(../img/altea.jpg?v=11) center top/auto 270px repeat-x var(--noche)}
 .cabeza{height:214px;padding-top:10px;text-align:center}
 .cabeza img{display:block;width:100%;height:auto}
 .movil h2,dialog h2{font-family:var(--epoca);font-size:23px;font-weight:900;color:var(--crema);line-height:1.15;margin:30px 0 6px}

@@ -1,12 +1,13 @@
 html,body{height:100%;overflow:hidden;background:#030817}
-#escena{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:url(../img/plato.jpg?v=8) 0 0/1920px 1080px}
+#escena{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:url(../img/plato-noche.jpg?v=11) 0 0/1920px 1080px}
 #escena>*{position:absolute}
 #escena button{font-size:32px;min-height:76px;padding:0 40px}
 button:focus{outline:4px solid #ffc27a;outline-offset:5px}
-#telon{inset:0;background:url(../img/foco.jpg) 0 0/1920px 1080px;opacity:0;transition:opacity .6s}
+/* con el aplauso suben las luces de la sala */
+#luces{inset:0;background:url(../img/plato.jpg?v=8) 0 0/1920px 1080px;opacity:0;transition:opacity .5s}
+[data-modo=aplauso] #luces{opacity:1}
+#telon{inset:0;background:url(../img/foco.jpg?v=11) 0 0/1920px 1080px;opacity:0;transition:opacity .6s}
 [data-modo=gana] #telon{opacity:1}
-#telon:before,#telon:after{content:"";position:absolute;top:-60px;width:1100px;height:1200px;background:conic-gradient(from 166deg at 50% 0,#e8eeff00,#e8eeff4d 14deg,#e8eeff00 28deg,#e8eeff00);-webkit-mask:linear-gradient(#000,#0000 90%);mask:linear-gradient(#000,#0000 90%);transform-origin:50% 0}
-#telon:before{left:-40px;transform:rotate(-24deg)}#telon:after{right:-40px;transform:rotate(24deg)}
 #letrero{left:420px;top:16px;width:1100px;transition:transform .8s}
 #aplausos{z-index:5;left:705px;top:-14px;width:510px;display:none;animation:enciende .5s steps(2) 3}
 [data-modo=aplauso] #aplausos{display:block}
@@ -24,7 +25,7 @@ svg{display:block;width:100%;height:100%}
 /* público */
 #gradas{left:0;top:0;width:1920px;height:896px}
 /* escalón de la fila de atrás */
-#gradas:before{content:"";position:absolute;left:0;right:0;top:calc(882px - var(--w)*.62);bottom:0;background:linear-gradient(#0000,#0006),url(../img/plato.jpg?v=8) 0 -904px/1920px 1080px;filter:brightness(.62);z-index:1}
+#gradas:before{content:"";position:absolute;left:0;right:0;top:calc(882px - var(--w)*.62);bottom:0;background:linear-gradient(#0000,#0006),url(../img/plato.jpg?v=8) 0 -904px/1920px 1080px;filter:brightness(.3);z-index:1}
 .silla{--alto:calc(var(--w)*1.3333);position:absolute;bottom:0;width:0}
 .atras{bottom:calc(var(--w)*.62)}
 .butaca{position:absolute;left:calc(var(--w)*-.41);bottom:calc(var(--w)*-.28);width:calc(var(--w)*.82);height:calc(var(--w)*1.05);background:url(../img/butaca.webp) center/contain no-repeat;z-index:2}
@@ -37,7 +38,7 @@ svg{display:block;width:100%;height:100%}
 .chapa{position:absolute;left:0;top:32px;transform:translateX(-50%);max-width:calc(var(--w)*1.1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--epoca);font-weight:900;font-size:26px;line-height:1.3;z-index:5;padding:6px 18px 8px;border-radius:8px;background:var(--crema);color:var(--burdeos);box-shadow:0 4px 8px #0009}
 .atras .chapa{top:auto;bottom:calc(var(--alto)*.25);max-width:calc(var(--w)*.8);z-index:3}
 .chapa:empty{display:none}
-#mesa{left:0;top:896px;width:1920px;height:184px;background:url(../img/plato.jpg?v=8) 0 -896px/1920px 1080px;z-index:4;pointer-events:none}
+#mesa{left:0;top:896px;width:1920px;height:184px;background:url(../img/plato-noche.jpg?v=11) 0 -896px/1920px 1080px;z-index:4;pointer-events:none}
 .entrando .ocupante{animation:pasea var(--dur) linear}
 .entrando .figura{animation:bota .42s ease-in-out infinite alternate}
 .sentandose .ocupante{animation:sienta .6s cubic-bezier(.3,1.5,.5,1)}
@@ -45,6 +46,8 @@ svg{display:block;width:100%;height:100%}
 @keyframes bota{from{transform:translateY(5px) rotate(-1.6deg)}to{transform:translateY(-9px) rotate(1.6deg)}}
 @keyframes sienta{from{transform:translateY(-54px)}to{transform:none}}
 /* aplauso */
+[data-modo=aplauso] #mesa{background-image:url(../img/plato.jpg?v=8)}
+[data-modo=aplauso] #gradas:before{filter:brightness(.62)}
 .atras .manos{bottom:calc(var(--alto)*.17);--k:1.05}
 .manos{position:absolute;left:0;bottom:4px;transform:scale(calc(var(--k,1.25)));transform-origin:50% 100%;width:128px;height:96px;margin-left:-64px;z-index:3;display:none}
 .manos i{position:absolute;bottom:0;left:22px;width:62px;height:90px;background:url(../img/mano.svg) center/contain no-repeat;transform-origin:50% 100%;animation:palma var(--r) ease-in-out var(--d) infinite alternate}
@@ -57,9 +60,9 @@ svg{display:block;width:100%;height:100%}
 #bravo{z-index:5;left:0;right:0;top:920px;text-align:center;font-family:var(--epoca);font-weight:900;font-size:80px;line-height:1.3;white-space:nowrap;display:none}
 [data-modo=aplauso] #bravo{display:block}
 [data-modo=aplauso] .chapa,[data-modo=aplauso] #letrero,[data-modo=aplauso] #lado,[data-modo=aplauso] #entrada{display:none}
-#sombra{inset:0;display:none;background:#030817b8}
+#sombra{inset:0;display:none;background:radial-gradient(circle at 50% 50%,#ffdc9a30 0 440px,#04050cd0 640px,#04050cf2 900px)}
 [data-modo=girando] #sombra{display:block;z-index:5}
-[data-modo=aplauso] #sombra{display:block;background:radial-gradient(ellipse 620px 760px at 50% 36%,#fff3d426,#0308174d 62%,#030817b0)}
+[data-modo=aplauso] #sombra{display:block;background:radial-gradient(ellipse 560px 700px at 50% 34%,#ffeec03d,#ffeec000)}
 /* la ruleta solo aparece para girar */
 #rueda{z-index:6;left:420px;top:0;width:1080px;height:1080px;transform:translateY(1120px);transition:transform .9s cubic-bezier(.2,.8,.2,1);visibility:hidden}
 #rueda>*{position:absolute}
@@ -75,14 +78,14 @@ body:not([data-modo=inicio]) #inicio{display:none}
 [data-modo=girando] #lado,[data-modo=girando] #entrada,[data-modo=girando] #letrero,[data-modo=gana] #lado,[data-modo=gana] #entrada,[data-modo=gana] #letrero,[data-modo=gana] #gradas,[data-modo=gana] #mesa,[data-modo=canta] #escena{display:none}
 /* a quien le toca */
 #estrellas{left:0;right:0;bottom:0;height:980px;display:none;justify-content:center}
-#estrellas .figura{position:relative;flex:none;width:735px;height:980px;animation:sube .8s cubic-bezier(.2,1,.3,1)}
+#estrellas .figura{position:relative;flex:none;width:735px;height:980px;animation:sube .9s ease-out .35s both}
 #estrellas .figura.cuadro{width:510px;height:680px;left:0;bottom:0;margin:40px 40px 0}
 #estrellas .figura:not(.cuadro)+.figura:not(.cuadro){margin-left:-120px}
 [data-modo=gana] #estrellas,[data-modo=aplauso] #estrellas{display:flex}
 [data-modo=aplauso] #estrellas{height:650px;bottom:290px}
 [data-modo=aplauso] #estrellas .figura{width:488px;height:650px}
 [data-modo=aplauso] #estrellas .figura.cuadro{width:380px;height:506px;margin-top:70px}
-@keyframes sube{from{transform:translateY(100%)}}
+@keyframes sube{from{opacity:0;transform:translateY(60px)}}
 #cartel{z-index:7;left:0;right:0;bottom:0;padding:0 0 64px;display:none;flex-direction:column;align-items:flex-start}
 #cartel:before{content:"";position:absolute;left:0;right:0;bottom:118px;height:96px;background:linear-gradient(#f2a93b 0 30px,#0000 30px 33px,#d9562b 33px 63px,#0000 63px 66px,#8c1626 66px)}
 [data-modo=gana] #cartel{display:flex}

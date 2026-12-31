@@ -109,7 +109,15 @@ function publicarCaras() {
 // Una copia de la persona para poner en pantalla: recortada, o su foto enmarcada si no hay recorte.
 function figura(dev) {
   var o = document.createElement('canvas'), f = personas[dev] || imagenes[dev]; o.width = 300; o.height = 400; o.className = personas[dev] ? 'figura' : 'figura cuadro';
-  if (f) o.getContext('2d').drawImage(f, 0, 0, 300, 400); return o;
+  if (!f) return o;
+  var c = o.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 400); c.drawImage(f, 0, 0, 300, 400);
+  // luz de teatro ya pintada: la parte baja en penumbra y, si va recortada, un contraluz cálido por detrás
+  g.addColorStop(.5, 'rgba(6,6,20,0)'); g.addColorStop(1, 'rgba(6,6,20,.62)'); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, 300, 400);
+  if (personas[dev]) {
+    var b = Caras.lienzo(300, 400), x = b.getContext('2d'); x.drawImage(f, 0, 0, 300, 400); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffd79a'; x.fillRect(0, 0, 300, 400);
+    c.globalCompositeOperation = 'destination-over'; c.drawImage(b, 0, -2); c.filter = 'blur(7px)'; c.globalAlpha = .7; c.drawImage(b, 0, -5); c.filter = 'none';
+  }
+  return o;
 }
 /* ---------- butacas ---------- */
 function manos() { var m = el('div', 'manos'); m.appendChild(el('i')); m.appendChild(el('i')); m.style.setProperty('--r', (.2 + Math.random() * .12).toFixed(2) + 's'); m.style.setProperty('--d', (-Math.random()).toFixed(2) + 's'); return m; }
