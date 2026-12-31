@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 18, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -80,6 +80,7 @@ function mandato(d) {
   if (d.c === 'saltar') { if (modo === 'cabecera') finCabecera(); else terminar(); }
   if (d.c === 'inicio') inicio();
   if (d.c === 'qr') mostrarQR();
+  if (d.c === 'info') { $('info').hidden = !$('info').hidden; if (!$('info').hidden) informe(); }
   if (d.c === 'pausa') pausa();
   if (d.c === 'auto') { auto = !auto; if (modo === 'espera') esperar(); publicar(); }
   if (d.c === 'quitar') quitar(d.id);
@@ -521,5 +522,29 @@ document.addEventListener('keydown', function (e) {
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px Montserrat').then(function () { if (modo === 'espera') dibujar(); }, function () {});
 var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 // El plató mide siempre 1920x1080 y se ajusta a la pantalla.
-function encajar() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); $('escena').style.transform = 'translate(' + (innerWidth - 1920 * k) / 2 + 'px,' + (innerHeight - 1080 * k) / 2 + 'px) scale(' + k + ')'; }
+// innerWidth no vale: en Android crece con lo que se sale de la pantalla. Se toma lo que se ve de verdad.
+var medida = '';
+function encajar() {
+  var d = document.documentElement, v = window.visualViewport, w = d.clientWidth, h = d.clientHeight, x = 0, y = 0;
+  if (v && v.width > 0) { w = Math.min(w, v.width); h = Math.min(h, v.height); x = v.offsetLeft; y = v.offsetTop; }
+  if (scrollX || scrollY) scrollTo(0, 0);
+  if (!w || !h) return;
+  var m = [w, h, x, y].join(); if (m !== medida) {
+    medida = m; var k = Math.min(w / 1920, h / 1080), c = $('caja').style;
+    c.width = w + 'px'; c.height = h + 'px'; c.left = x + 'px'; c.top = y + 'px'; c.setProperty('--u', h / 100 + 'px'); c.setProperty('--a', w / 100 + 'px');
+    $('escena').style.transform = 'translate(' + (w - 1920 * k) / 2 + 'px,' + (h - 1080 * k) / 2 + 'px) scale(' + k + ')';
+  }
+  $('caja').scrollTop = $('caja').scrollLeft = 0; if (!$('info').hidden) informe();
+}
+function informe() {
+  var d = document.documentElement, v = window.visualViewport || {};
+  $('info').textContent = 'versión ' + VERSION + '\nventana ' + innerWidth + ' x ' + innerHeight + '\npágina ' + d.clientWidth + ' x ' + d.clientHeight + '\nvisible ' + Math.round(v.width) + ' x ' + Math.round(v.height) + ' (zoom ' + (v.scale || 1).toFixed(2) + ')\npantalla ' + screen.width + ' x ' + screen.height + ', densidad ' + devicePixelRatio + '\nescenario ' + $('escena').style.transform + '\n' + (document.body.classList.contains('quieto') ? 'animación reducida' : 'animación completa') + '\n' + navigator.userAgent;
+}
+if (/[?&]info/.test(location.search)) $('info').hidden = false;
+if (window.visualViewport) visualViewport.addEventListener('resize', encajar);
+addEventListener('load', encajar); setInterval(encajar, 1000);
+// Si el navegador guardó una página antigua, antes de empezar se cambia por la publicada.
+fetch('../version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+  t = t.trim(); if (/^\d+$/.test(t) && +t > VERSION && modo === 'inicio' && location.search.indexOf('v=' + t) < 0) location.replace(location.pathname + '?v=' + t + (/[?&]info/.test(location.search) ? '&info' : ''));
+}).catch(function () {});
 addEventListener('resize', encajar); encajar(); sentar(); $('empezar').focus();
