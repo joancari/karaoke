@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=7"></head><body>
-<main class="movil"><header class="cabeza"><h1 class="neon">Nochevaila</h1></header><p id="que" class="nota" role="status">Buscando la tele…</p>
+<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=8"></head><body>
+<main class="movil"><header class="cabeza"><h1><img src="../img/titulo.webp" alt="Nochevaila" width="1600" height="230"></h1></header><p id="que" class="nota" role="status">Buscando la tele…</p>
 <div class="botones"><button class="ancho grande" data-c="girar">Girar la ruleta</button>
 <button data-c="pausa" class="sec">Pausa / seguir</button><button data-c="saltar" class="sec">Saltar canción</button>
 <button data-c="auto" id="auto" class="sec ancho">Giro automático</button></div>
 <h2 id="cuantas">En la ruleta</h2><div id="cola"></div>
 <h2>Al acabar la fiesta</h2><p class="nota">Borra de la tele las fotos, los nombres y la lista, y crea un QR nuevo. El de ahora dejará de valer.</p><button id="borrar" class="sec entero">Borrar todo</button></main>
-<script src="../lib/mqtt.min.js?v=7"></script><script src="../lib/red.js?v=7"></script><script>
+<script src="../lib/mqtt.min.js?v=8"></script><script src="../lib/red.js?v=8"></script><script>
 var $ = function (i) { return document.getElementById(i); }, estado = null, clave = location.hash.slice(1) || leer('clave', '');
 if (clave) guardar('clave', clave);
 var llave = null, vieja = 0;
