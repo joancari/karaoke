@@ -198,7 +198,7 @@ function preparar(lista) {
       var ancho = 2 * R * Math.sin(Math.min(b, Math.PI) / 2), alto = R - aro, e = Math.max(ancho / im.width, Math.min(alto, ancho * 1.34) / im.height);
       c.drawImage(im, -im.width * e / 2, -R + aro * .8 - im.height * e * .1, im.width * e, im.height * e); c.restore();
     });
-    if (p) letrero(c, quien(p), R - aro * .53, a * .86, N > 10 ? 34 : 44, tono === 1 ? '#6d0f1e' : '#f6e7c8');
+    if (p) letrero(c, quien(p), R - aro * .53, a * .86, N > 10 ? 31 : 40, tono === 1 ? '#6d0f1e' : '#f6e7c8');
     c.restore();
     c.save(); c.rotate(i * a - a / 2); c.fillStyle = '#d9a54a'; c.fillRect(-2.5, -R, 5, R); c.restore();
   }
@@ -207,7 +207,7 @@ function preparar(lista) {
 // Escribe un nombre siguiendo la curva del aro.
 function letrero(c, t, r, angulo, cuerpo, color) {
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color;
-  do { c.font = cuerpo + 'px Caprasimo, Georgia, serif'; cuerpo -= 2; } while (cuerpo > 24 && c.measureText(t).width > r * angulo);
+  do { c.font = '900 ' + cuerpo + 'px Montserrat, sans-serif'; cuerpo -= 2; } while (cuerpo > 24 && c.measureText(t).width > r * angulo);
   t = corta(c, t, r * angulo); var total = c.measureText(t).width, x = -total / 2;
   Array.from(t).forEach(function (l) { var w = c.measureText(l).width; c.save(); c.rotate((x + w / 2) / r); c.fillText(l, 0, -r); c.restore(); x += w; });
 }
@@ -247,7 +247,7 @@ function revelar(p) {
   if (!cola.some(function (x) { return x.id === p.id; })) { esperar(); publicar(); return; } // la quitaron mientras giraba
   poner('gana'); cola = cola.filter(function (x) { return x.id !== p.id; }); ahora = p; ultimo = p.dev + (p.con || '');
   var t = quien(p); $('ganaNombre').textContent = t; $('ganaCancion').textContent = p.cancion; $('teToca').textContent = p.con ? 'Os toca' : 'Te toca';
-  $('ganaNombre').style.fontSize = Math.min(128, 1500 / Math.max(7, t.length)) + 'px';
+  $('ganaNombre').style.fontSize = Math.min(124, 1350 / Math.max(7, t.length)) + 'px';
   $('estrellas').textContent = ''; $('estrellas').appendChild(figura(p.dev)); if (p.con) $('estrellas').appendChild(figura(p.con));
   [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { pitido(f, .22, .2); }, i * 130); });
   publicar(); luego(function () { cantar(p); }, 6000);
@@ -344,7 +344,7 @@ document.addEventListener('keydown', function (e) {
   var i = b.indexOf(document.activeElement);
   if (d) { b[(i + d + b.length) % b.length].focus(); e.preventDefault(); } else if (e.key === 'Enter' && i < 0) { b[0].focus(); b[0].click(); e.preventDefault(); }
 });
-if (document.fonts && document.fonts.load) document.fonts.load('40px Caprasimo').then(function () { if (modo === 'espera') dibujar(); }, function () {});
+if (document.fonts && document.fonts.load) document.fonts.load('900 40px Montserrat').then(function () { if (modo === 'espera') dibujar(); }, function () {});
 var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 // El plató mide siempre 1920x1080 y se ajusta a la pantalla.
 function encajar() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); $('escena').style.transform = 'translate(' + (innerWidth - 1920 * k) / 2 + 'px,' + (innerHeight - 1080 * k) / 2 + 'px) scale(' + k + ')'; }
