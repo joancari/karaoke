@@ -2,6 +2,7 @@ var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
 var ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
+var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
 
 // Clave de la fiesta: la crea esta tele, va en el QR y cifra todo lo que se envía.
@@ -18,7 +19,7 @@ function pararRelojes() { relojes.forEach(clearTimeout); relojes = []; }
 function recuperar(e) {
   if (restaurado && e.n <= n) return;
   cola = (e.cola || []).filter(valida).concat(cola.filter(function (p) { return !(e.cola || []).some(function (x) { return x.id === p.id; }); }));
-  hechas = e.hechas || []; auto = e.auto !== false; n = e.n; restaurado = true;
+  hechas = e.hechas || []; cantadas = e.cantadas || {}; empezado = !!e.empezado; visto = !!e.visto; auto = e.auto !== false; n = e.n; restaurado = true;
   cola = cola.filter(function (p) { return hechas.indexOf(p.id) < 0; });
   // Si se recargó a media canción, esa petición vuelve a la ruleta.
   if (e.ahora && valida(e.ahora) && hechas.indexOf(e.ahora.id) < 0 && !cola.some(function (x) { return x.id === e.ahora.id; })) cola.push(e.ahora);
@@ -55,10 +56,10 @@ function recibir(d, canal) {
     var F = fotos[d.dev], nuevo = !F; if (nuevo && llegada.length >= 60) return;
     if (nuevo || F.id !== d.id || F.n !== d.nombre.slice(0, 18)) {
       var otra = nuevo || F.id !== d.id;
-      fotos[d.dev] = { id: d.id, n: d.nombre.slice(0, 18), datos: d.datos, mini: esJpeg(d.mini, 5000) ? d.mini : '', c: d.c ? 1 : 0, d: d.d | 0, t: nuevo ? Date.now() : F.t };
+      fotos[d.dev] = { id: d.id, n: d.nombre.slice(0, 18), datos: d.datos, mini: esJpeg(d.mini, 5000) ? d.mini : '', c: d.c === 2 ? 2 : d.c ? 1 : 0, d: d.d | 0, t: nuevo ? Date.now() : F.t };
       guardar('perfiles', fotos); publicarCaras();
-      if (nuevo) { llegada.push(d.dev); entradas.push(d.dev); }
-      if (otra) cargar(d.dev); else sentar();
+      if (nuevo) { llegada.push(d.dev); if (empezado) entradas.push(d.dev); }
+      if (otra) cargar(d.dev); else { sentar(); apuntados(); }
     }
     luegoPublicar();
   } else if (d.t === 'pedir' && valida(d)) {
@@ -76,7 +77,9 @@ function comprobar(c) {
 }
 function mandato(d) {
   if (d.c === 'girar') girar();
-  if (d.c === 'saltar') terminar();
+  if (d.c === 'saltar') { if (modo === 'cabecera') finCabecera(); else terminar(); }
+  if (d.c === 'inicio') inicio();
+  if (d.c === 'qr') mostrarQR();
   if (d.c === 'pausa') pausa();
   if (d.c === 'auto') { auto = !auto; if (modo === 'espera') esperar(); publicar(); }
   if (d.c === 'quitar') quitar(d.id);
@@ -97,8 +100,8 @@ function cargar(dev) {
   var F = fotos[dev], i = new Image();
   i.onload = function () {
     if (fotos[dev] !== F) return;
-    var p = F.c ? Caras.desempaquetar(i) : null; personas[dev] = p;
-    (p ? Caras.montar(p, F.d) : Promise.resolve(i)).then(function (c) { if (fotos[dev] === F) { imagenes[dev] = c; if (modo === 'espera') dibujar(); sentar(); } });
+    var p = F.c ? Caras.desempaquetar(i) : null; personas[dev] = p; cabezas[dev] = p && F.c === 2 ? soloCabeza(p) : null;
+    (p ? Caras.montar(p, F.d) : Promise.resolve(i)).then(function (c) { if (fotos[dev] === F) { imagenes[dev] = c; if (modo === 'espera') dibujar(); sentar(); apuntados(); } });
   };
   i.src = F.datos;
 }
@@ -106,8 +109,28 @@ var pendCaras = 0;
 function publicarCaras() {
   clearTimeout(pendCaras); pendCaras = setTimeout(function () { var m = {}; llegada.forEach(function (k) { if (fotos[k].mini) m[k] = fotos[k].mini; }); if (!dormida) red.enviar('caras', m, true); }, 400);
 }
+// Del encuadre fijo del móvil (cara de 150 px, barbilla en y=290) se queda la cabeza y un poco de cuello, que tapa el muñeco.
+function soloCabeza(p) {
+  var o = Caras.lienzo(300, 400), c = o.getContext('2d');
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(300, 0); c.lineTo(300, 200); c.bezierCurveTo(282, 245, 236, 268, 197, 291); c.lineTo(190, 345); c.lineTo(110, 345); c.lineTo(103, 291); c.bezierCurveTo(64, 268, 18, 245, 0, 200); c.closePath();
+  c.filter = 'blur(1.5px)'; c.fill(); c.filter = 'none'; c.globalCompositeOperation = 'source-in'; c.drawImage(p, 0, 0, 300, 400);
+  // sombra bajo la barbilla y contraluces de teatro, pintados una sola vez
+  c.globalCompositeOperation = 'source-atop'; var g = c.createLinearGradient(0, 285, 0, 335); g.addColorStop(0, 'rgba(10,4,20,0)'); g.addColorStop(1, 'rgba(10,4,20,.75)'); c.fillStyle = g; c.fillRect(0, 285, 300, 115);
+  var s = Caras.lienzo(300, 400), x = s.getContext('2d'); x.drawImage(o, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffd79a'; x.fillRect(0, 0, 300, 400);
+  c.globalCompositeOperation = 'destination-over'; c.filter = 'blur(5px)'; c.globalAlpha = .55; c.drawImage(s, 0, -3); c.filter = 'none'; c.globalAlpha = 1;
+  return o;
+}
+// Muñeco de concurso: la cabeza de la foto sobre un cuerpo 3D. El traje depende del orden de llegada.
+function muneco(dev) {
+  var m = el('div', 'figura muneco'), k = Caras.lienzo(300, 400), t = Math.max(0, llegada.indexOf(dev)) % 9;
+  k.className = 'cabeza'; k.getContext('2d').drawImage(cabezas[dev], 0, 0); m.appendChild(k);
+  ['a', 'b'].forEach(function (p) { var i = new Image(); i.className = 'cuerpo ' + p; i.alt = ''; i.src = '../img/m' + t + p + '.webp?v=17'; m.appendChild(i); });
+  m.style.setProperty('--ritmo', (2.6 + (t * 7 % 5) * .22).toFixed(2) + 's'); m.style.setProperty('--fase', (-t * .73).toFixed(2) + 's');
+  return m;
+}
 // Una copia de la persona para poner en pantalla: recortada, o su foto enmarcada si no hay recorte.
 function figura(dev) {
+  if (cabezas[dev]) return muneco(dev);
   var o = document.createElement('canvas'), f = personas[dev] || imagenes[dev]; o.width = 300; o.height = 400; o.className = personas[dev] ? 'figura' : 'figura cuadro';
   if (!f) return o;
   var c = o.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 400); c.drawImage(f, 0, 0, 300, 400);
@@ -134,40 +157,57 @@ function sentar() {
   var g = $('gradas'), P = plazas(Math.max(9, Math.min(14, llegada.length))), sitio = []; llegada.forEach(function (k, i) { sitio[i % 14] = k; });
   g.style.setProperty('--w', P[0].w + 'px');
   while (g.children.length > P.length) g.removeChild(g.lastChild);
-  while (g.children.length < P.length) { var s = el('div', 'silla'); s.appendChild(el('i', 'butaca')); s.appendChild(el('div', 'ocupante')); s.appendChild(el('b', 'chapa')); s.appendChild(manos()); g.appendChild(s); }
+  while (g.children.length < P.length) { var s = el('div', 'silla'); s.appendChild(el('i', 'pulsador')); s.appendChild(el('div', 'ocupante')); s.appendChild(el('b', 'chapa')); s.appendChild(manos()); g.appendChild(s); }
   P.forEach(function (p, i) {
     var s = g.children[i], dev = sitio[p.turno], o = s.children[1], F = dev && fotos[dev], fuera = dev && entradas.indexOf(dev) >= 0;
     var sello = F && imagenes[dev] ? dev + F.id : ''; s.dataset.dev = dev || '';
     s.style.left = p.x + 'px'; s.style.setProperty('--w', p.w + 'px'); s.classList.toggle('atras', !!p.atras);
-    if (o.dataset.sello !== sello) { o.dataset.sello = sello; o.textContent = ''; if (sello) o.appendChild(figura(dev)); }
+    if (o.dataset.sello !== sello) { o.dataset.sello = sello; o.textContent = ''; if (sello) o.appendChild(figura(dev)); s.classList.toggle('con', !!(sello && cabezas[dev])); }
     s.classList.toggle('vacia', !sello || fuera); s.children[2].textContent = F && !fuera ? F.n : '';
   });
-  entrar();
+  marcar(); pintarCuenta(); entrar();
+}
+// Pulsador encendido: esa persona tiene una canción en la ruleta. Debajo del nombre, las que ya ha cantado.
+function marcar() {
+  Array.prototype.forEach.call($('gradas').children, function (s) {
+    var d = s.dataset.dev, c = cantadas[d] || 0;
+    s.classList.toggle('luz', !!d && cola.some(function (p) { return p.dev === d || p.con === d; }));
+    s.children[2].dataset.n = d && fotos[d] ? c + (c === 1 ? ' cantada' : ' cantadas') : '';
+  });
 }
 function entrar() {
-  if (entrando || modo !== 'espera' || !entradas.length) return;
-  var dev = entradas[0], s = Array.prototype.filter.call($('gradas').children, function (x) { return x.dataset.dev === dev; })[0];
+  if (entrando || !entradas.length) return;
+  var dev = entradas[0]; if (modo === 'canta') { pasear(dev); return; }
+  if (modo !== 'espera') return;
+  var s = Array.prototype.filter.call($('gradas').children, function (x) { return x.dataset.dev === dev; })[0];
   if (!s) { entradas.shift(); entrar(); return; }
   if (!imagenes[dev]) return; // cargar() vuelve a llamar
-  entrando = true; var o = s.children[1], pasos = 2080 - s.offsetLeft, dur = 1100 + pasos * .9;
+  entrando = true; var o = s.children[1], pasos = 2080 - s.offsetLeft, dur = presentando ? 700 + pasos * .5 : 1100 + pasos * .9;
   o.style.setProperty('--desde', pasos + 'px'); o.style.setProperty('--dur', dur + 'ms');
   s.classList.remove('vacia'); s.classList.add('entrando'); toast(fotos[dev].n + ' ya está en el plató');
-  aplauso(dur / 1000 + 1, .35);
+  aplauso(dur / 1000 + 1, presentando ? .22 : .35);
   setTimeout(function () { s.classList.remove('entrando'); s.classList.add('sentandose'); pitido(220, .12, .12); entradas.shift(); s.children[2].textContent = fotos[dev] ? fotos[dev].n : ''; }, dur);
-  setTimeout(function () { s.classList.remove('sentandose'); entrando = false; sentar(); }, dur + 650);
+  setTimeout(function () { s.classList.remove('sentandose'); entrando = false; if (presentando && !entradas.length) { presentando = false; musica(false); if (modo === 'espera') { esperar(); publicar(); } } sentar(); }, dur + 650);
+}
+// Quien llega a media canción cruza por el pie de la pantalla, sin tapar la letra ni parar nada.
+function pasear(dev) {
+  if (!imagenes[dev]) return;
+  entrando = true; entradas.shift(); var f = figura(dev), b = el('b', '', fotos[dev].n + ' ya está en el plató'), c = el('div', 'paseo'); c.appendChild(b); c.appendChild(f); $('video').appendChild(c);
+  setTimeout(function () { c.remove(); entrando = false; sentar(); }, 7000);
 }
 var pend = 0;
 function luegoPublicar() { clearTimeout(pend); pend = setTimeout(publicar, 150); }
 function publicar() {
   if (modo === 'inicio' || dormida) return;
   hechas = hechas.slice(-200); n = Math.max(Date.now(), n + 1);
-  var e = { tele: tele, n: n, modo: modo, ahora: ahora, cola: cola, hechas: hechas, auto: auto, fotos: {} };
+  var e = { tele: tele, n: n, modo: modo, ahora: ahora, cola: cola, hechas: hechas, cantadas: cantadas, empezado: empezado, visto: visto, auto: auto, fotos: {} };
   Object.keys(fotos).forEach(function (k) { e.fotos[k] = { f: fotos[k].id, n: fotos[k].n }; });
   guardar('tele', e); red.enviar('estado', e, true);
 }
 function cambio() {
+  marcar();
   luegoPublicar(); pintarCuenta();
-  if (modo === 'espera') { dibujar(); if (!cuenta) esperar(); }
+  if (modo === 'espera') { dibujar(); if (!cuenta && !presentando) esperar(); }
 }
 function dormir() {
   dormida = true; pararRelojes(); if (yt && yt.stopVideo) yt.stopVideo();
@@ -177,22 +217,129 @@ function dormir() {
 }
 
 /* ---------- pantalla ---------- */
-function poner(m) { modo = m; document.body.dataset.modo = m; pararRelojes(); cuenta = 0; }
+function poner(m) { if (m !== 'canta') document.body.classList.remove('conqr'); modo = m; document.body.dataset.modo = m; pararRelojes(); cuenta = 0; }
 var toastT = 0;
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { $('toast').hidden = true; }, 3500); }
 function pintarCuenta() {
   var c = cola.length;
   $('cuantas').textContent = !c ? 'Aún no hay canciones' : (c === 1 ? '1 canción' : c + ' canciones');
-  $('pista').textContent = c ? c + ' en la ruleta' : 'Escanea y pide la tuya';
+  $('pista').textContent = c ? c + ' en la ruleta' : 'Pide la tuya desde el móvil';
+  $('dentro').textContent = llegada.length === 1 ? '1 persona apuntada' : llegada.length + ' personas apuntadas';
   $('girar').disabled = !c; $('proxima').textContent = cuenta ? 'La siguiente, en ' + cuenta : '';
 }
+// Orden de la noche: telón cerrado, cabecera, QR en grande para apuntarse y plató.
+function telon() { poner('telon'); document.body.dataset.paso = 0; document.body.focus(); }
+function sala() { visto = true; poner('sala'); ahora = null; medir(); dibujar(); verTodos(); sentar(); apuntados(); document.body.focus(); }
+// «Inicio» en el mando: abre el telón y, con el QR en pantalla, pasa al plató y entran todos de uno en uno.
+function inicio() {
+  if (modo === 'telon') cabecera();
+  else if (modo === 'sala') {
+    if (!empezado) { empezado = true; entradas = llegada.slice(0, 14); presentando = entradas.length > 0; if (presentando) musica(true); }
+    esperar(); publicar();
+  }
+}
+function mostrarQR() {
+  if (modo === 'canta') document.body.classList.toggle('conqr');
+  else if (modo === 'espera' && !presentando) { sala(); publicar(); }
+  else if (modo === 'sala' && empezado) inicio();
+}
+function verTodos() { Array.prototype.forEach.call($('gradas').children, function (s) { s.classList.remove('fuera'); }); }
+// Fichas de quien se va apuntando, junto al QR.
+function apuntados() {
+  if (modo !== 'sala') return;
+  var g = $('apuntados'), T = Math.max(10, Math.ceil(Math.min(20, llegada.length) / 5) * 5), L = llegada.slice(-20); g.className = T > 10 ? (T > 15 ? 'tres cuatro' : 'tres') : '';
+  while (g.children.length > T) g.removeChild(g.lastChild);
+  while (g.children.length < T) { var f = el('div', 'fichita'); f.appendChild(el('div', 'busto')); f.appendChild(el('b')); g.appendChild(f); }
+  Array.prototype.forEach.call(g.children, function (f, i) {
+    var d = L[i], F = d && imagenes[d] && fotos[d], sello = F ? d + F.id : ''; f.lastChild.textContent = F ? F.n : ''; f.classList.toggle('llena', !!F);
+    if (f.dataset.sello !== sello) { f.dataset.sello = sello; f.firstChild.textContent = ''; if (F) { f.firstChild.appendChild(figura(d)); pitido(660, .14, .12); } }
+  });
+}
+/* ---------- cabecera ---------- */
+function cabecera() {
+  if (modo !== 'telon') return;
+  poner('cabecera'); publicar(); document.body.dataset.paso = 0;
+  // La música marca el compás: se espera a que esté lista, pero no más de dos segundos.
+  var lista = false, arranca = function (s) { if (lista || modo !== 'cabecera') return; lista = true; pasos(s); };
+  luego(function () { arranca(null); }, 2000); sonido('cabecera').then(arranca);
+}
+function pasos(s) {
+  if (audio && s) try { sonando2 = audio.createBufferSource(); sonando2.buffer = s; sonando2.connect(audio.destination); sonando2.start(); } catch (e) { console.error(e); }
+  [[1, 1600], [2, 2550], [3, 5600], [4, 7450], [5, 10000], [6, 12000]].forEach(function (p) { luego(function () { document.body.dataset.paso = p[0]; if (p[0] === 5) fuegos(5200, 0); }, p[1]); });
+  luego(finCabecera, 16200);
+}
+function finCabecera() {
+  if (modo !== 'cabecera') return;
+  if (sonando2) { try { sonando2.stop(); } catch (e) {} sonando2 = null; }
+  delete document.body.dataset.paso; sala(); publicar();
+}
+var bajadas = {}, sonidos = {}, bucle = null;
+['cabecera', 'entrada'].forEach(function (n) { bajadas[n] = fetch('../son/' + n + '.mp3?v=17').then(function (r) { if (!r.ok) throw new Error('sin sonido'); return r.arrayBuffer(); }).catch(function (e) { console.warn(e); return null; }); });
+function sonido(n) {
+  sonidos[n] = sonidos[n] || bajadas[n].then(function (b) { return audio && b ? new Promise(function (si) { audio.decodeAudioData(b, si, function () { si(null); }); }) : null; });
+  return sonidos[n];
+}
+// Sintonía en bucle mientras entran los personajes.
+function musica(on) {
+  if (!on) { if (bucle) { try { bucle.g.gain.setTargetAtTime(0, audio.currentTime, .4); bucle.o.stop(audio.currentTime + 2.5); } catch (e) {} bucle = null; } return; }
+  sonido('entrada').then(function (s) {
+    if (!s || !presentando || bucle) return; var o = audio.createBufferSource(), g = audio.createGain(); o.buffer = s; o.loop = true; g.gain.value = .55; o.connect(g); g.connect(audio.destination); o.start(); bucle = { o: o, g: g };
+  });
+}
+/* ---------- fuegos artificiales sobre Altea ---------- */
+var finFuegos = 0, chispas = [], cohetes = [], pintando = false;
+function fuegos(ms, vol) {
+  finFuegos = performance.now() + ms; document.body.classList.add('fuegos'); if (pintando) return;
+  pintando = true; chispas = []; cohetes = [];
+  var c = $('fuegos'), x = c.getContext('2d'), sig = 0, ant = performance.now(), TONOS = [[45, 100], [340, 95], [200, 95], [130, 80], [285, 90], [20, 95]];
+  x.clearRect(0, 0, 591, 320);
+  function estalla(k) {
+    var T = TONOS[azar(6)], dos = azar(3) === 0 ? TONOS[azar(6)] : T, r = 42 + Math.random() * 34, N = 64, forma = azar(3);
+    for (var i = 0; i < N; i++) {
+      var a = Math.random() * 6.283, v = r * (forma === 0 ? .92 + Math.random() * .1 : Math.sqrt(Math.random())), t = i % 2 ? T : dos;
+      chispas.push({ x: k.x, y: k.y, vx: Math.cos(a) * v * 2.1, vy: Math.sin(a) * v * 2.1, t: 0, d: 1.1 + Math.random() * .8, c: 'hsl(' + t[0] + ',' + t[1] + '%,', g: forma === 2 ? 26 : 13 });
+    }
+    x.globalCompositeOperation = 'lighter'; var g = x.createRadialGradient(k.x, k.y, 0, k.x, k.y, 90); g.addColorStop(0, 'hsla(' + T[0] + ',100%,80%,.55)'); g.addColorStop(1, 'hsla(' + T[0] + ',100%,60%,0)'); x.fillStyle = g; x.fillRect(k.x - 90, k.y - 90, 180, 180);
+    if (vol) trueno(vol, (k.x / 591 - .5) * 1.2);
+  }
+  function cuadro(ahora_) {
+    var dt = Math.min(.05, (ahora_ - ant) / 1000), quedan = ahora_ < finFuegos; if (dt < .014) { requestAnimationFrame(cuadro); return; } ant = ahora_;
+    if (quedan && ahora_ > sig && chispas.length < 420) { sig = ahora_ + 230 + Math.random() * 330; cohetes.push({ x: 60 + Math.random() * 470, y: 262, m: 44 + Math.random() * 80, v: 210 }); }
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,' + Math.min(.4, dt * 3.8) + ')'; x.fillRect(0, 0, 591, 320); x.globalCompositeOperation = 'lighter';
+    cohetes = cohetes.filter(function (k) { k.y -= k.v * dt; x.fillStyle = '#ffd9a0'; x.fillRect(k.x, k.y, 1.6, 4); if (k.y > k.m) return true; estalla(k); return false; });
+    chispas = chispas.filter(function (p) {
+      p.t += dt; var f = Math.exp(-1.9 * dt); p.vx *= f; p.vy = p.vy * f + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; var q = p.t / p.d; if (q >= 1) return false;
+      x.fillStyle = p.c + (q < .18 ? 92 : 66) + '%)'; x.globalAlpha = q > .6 && azar(3) === 0 ? .25 : 1 - q * q; x.fillRect(p.x, p.y, 2.6, 2.6); return true;
+    });
+    x.globalAlpha = 1;
+    if (quedan || chispas.length || cohetes.length) requestAnimationFrame(cuadro); else { pintando = false; x.clearRect(0, 0, 591, 320); document.body.classList.remove('fuegos'); }
+  }
+  requestAnimationFrame(cuadro);
+}
+var ruidoBajo = null;
+function trueno(vol, lado) {
+  if (!audio) return;
+  try {
+    var f = audio.sampleRate, t = audio.currentTime;
+    if (!ruidoBajo) { var L = Math.floor(f * 1.3), d; ruidoBajo = audio.createBuffer(1, L, f); d = ruidoBajo.getChannelData(0); for (var i = 0, y = 0; i < L; i++) { y += .06 * (Math.random() * 2 - 1 - y); var s = i / f; d[i] = (y * 5 * Math.exp(-s / .28) + (Math.random() * 2 - 1) * .12 * Math.exp(-Math.pow((s - .5) / .22, 2)) * (Math.random() < .12 ? 1 : .1)) * Math.min(1, i / 60); } }
+    var o = audio.createBufferSource(), g = audio.createGain(); o.buffer = ruidoBajo; o.playbackRate.value = .8 + Math.random() * .5; g.gain.value = vol * (.6 + Math.random() * .4); o.connect(g);
+    if (audio.createStereoPanner) { var p = audio.createStereoPanner(); p.pan.value = lado; g.connect(p); p.connect(audio.destination); } else g.connect(audio.destination);
+    o.start(t);
+  } catch (e) { console.error(e); }
+}
 function esperar() {
-  poner('espera'); ahora = null; dibujar(); sentar(); Array.prototype.forEach.call($('gradas').children, function (s) { s.classList.remove('fuera'); });
-  if (auto && cola.length) {
+  poner('espera'); ahora = null; medir(); dibujar(); sentar(); verTodos();
+  if (auto && cola.length && !presentando) {
     cuenta = ESPERA;
     (function tic() { pintarCuenta(); luego(function () { cuenta--; if (cuenta > 0) tic(); else girar(); }, 1000); })();
   }
   pintarCuenta(); (cola.length ? $('girar') : document.body).focus();
+}
+// Si la tele no llega a 26 imágenes por segundo, los muñecos se quedan quietos.
+function medir() {
+  if (document.body.classList.contains('quieto')) return;
+  var n = 0, t0 = 0; function f(t) { if (modo !== 'espera' && modo !== 'sala') return; if (!t0) t0 = t; n++; if (t - t0 < 4000) requestAnimationFrame(f); else if (!document.hidden && n < 104) document.body.classList.add('quieto'); }
+  setTimeout(function () { requestAnimationFrame(f); }, 1500);
 }
 function dibujar() {
   var lista = cola.slice();
@@ -240,6 +387,7 @@ function barajar(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { va
 /* ---------- ruleta ---------- */
 function girar() {
   if (modo !== 'espera' || !cola.length) return;
+  if (presentando) { presentando = false; musica(false); entradas = []; }
   // Al azar entre todas, pero nadie canta dos seguidas si hay más gente.
   var otros = cola.filter(function (p) { return ultimo.indexOf(p.dev) < 0 && (!p.con || ultimo.indexOf(p.con) < 0); }), bombo = otros.length ? otros : cola;
   var gana = bombo[azar(bombo.length)];
@@ -311,6 +459,7 @@ function terminar(entera) {
   if (modo !== 'canta' && modo !== 'gana') return;
   if (ytListo) yt.stopVideo();
   var p = ahora; if (p) hechas.push(p.id);
+  if (entera === true && p) [p.dev, p.con].forEach(function (d) { if (d) cantadas[d] = (cantadas[d] || 0) + 1; });
   if (entera === true && p) { ahora = null; aplaudir(p); } else esperar();
   publicar();
 }
@@ -319,7 +468,7 @@ function aplaudir(p) {
   $('estrellas').textContent = ''; D.forEach(function (d) { $('estrellas').appendChild(figura(d)); });
   $('bravo').textContent = 'Bravo, ' + quien(p);
   Array.prototype.forEach.call($('gradas').children, function (s) { s.classList.toggle('fuera', D.indexOf(s.dataset.dev) >= 0); });
-  aplauso(7, 1); luego(function () { esperar(); publicar(); }, 7000);
+  aplauso(8, 1); fuegos(6800, .5); luego(function () { esperar(); publicar(); }, 8500);
 }
 // Aplauso sintetizado: cientos de palmadas cortas de ruido, cada una con su tono, repartidas por el estéreo.
 var palmas = null;
@@ -351,16 +500,20 @@ qr('qr'); qr('qr2');
 $('empezar').onclick = function () {
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
   try { var r = document.documentElement.requestFullscreen(); if (r) r.catch(function () {}); } catch (e) {}
-  despierta(); esperar(); darLlave(); publicar(); publicarCaras(); setTimeout(prepararPalmas, 1500);
+  despierta(); if (empezado) esperar(); else if (visto) sala(); else telon(); sonido('cabecera'); sonido('entrada');
+  for (var t = 0; t < 9; t++) ['a', 'b'].forEach(function (p) { new Image().src = '../img/m' + t + p + '.webp?v=17'; });
+  darLlave(); publicar(); publicarCaras(); setTimeout(prepararPalmas, 1500);
 };
 $('girar').onclick = girar;
 // Algunos navegadores de tele mueven un cursor: OK en cualquier punto del plató también vale.
-document.addEventListener('click', function (e) { if (modo === 'espera' && !e.target.closest('button')) girar(); });
+document.addEventListener('click', function (e) { if (e.target.closest('button')) return; pulsar(); });
+function pulsar() { if (modo === 'espera') girar(); else if (modo === 'sala' || modo === 'telon') inicio(); else if (modo === 'cabecera') finCabecera(); }
  $('saltar').onclick = function () { terminar(); }; $('seguir').onclick = pausa;
 function despierta() { try { navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {} }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && modo !== 'inicio') despierta(); });
 document.addEventListener('keydown', function (e) {
   var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], b = Array.prototype.filter.call(document.querySelectorAll('button'), function (x) { return x.offsetParent && !x.disabled; });
+  if (e.key === 'Enter' && (modo === 'telon' || modo === 'sala' || modo === 'cabecera')) { pulsar(); e.preventDefault(); return; }
   if (!b.length) return;
   var i = b.indexOf(document.activeElement);
   if (d) { b[(i + d + b.length) % b.length].focus(); e.preventDefault(); } else if (e.key === 'Enter' && i < 0) { b[0].focus(); b[0].click(); e.preventDefault(); }

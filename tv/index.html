@@ -1,12 +1,14 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=15"><link rel="stylesheet" href="tv.css?v=15"></head><body data-modo="inicio">
+<title>Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=17"><link rel="stylesheet" href="tv.css?v=17"></head><body data-modo="inicio">
 <div id="escena">
 <div id="luces"></div>
+<canvas id="fuegos" width="591" height="320"></canvas><img id="ventana" src="../img/ventana.webp?v=17" alt="">
 <div id="telon"></div>
 <img id="letrero" src="../img/logo.webp?v=12" alt="Nochevaila, Altea">
 <img id="aplausos" src="../img/aplausos.webp?v=9" alt="Aplausos">
 <div id="lado"><p id="cuantas"></p><button id="girar">¡Siguiente canción!</button><p id="proxima"></p></div>
-<div id="entrada"><div id="qr"></div><p>Escanea<br>y entra</p></div>
+<div id="entrada"><div id="qr"></div><p>Escanea y entra</p><p id="dentro"></p></div>
+<div id="apuntados"></div>
 <div id="sombra"></div>
 <div id="estrellas"></div>
 <div id="gradas"></div>
@@ -15,8 +17,9 @@
 <div id="rueda"><canvas id="disco" width="1000" height="1000"></canvas><img src="../img/rueda.webp?v=8" alt=""></div>
 <img id="micro" src="../img/micro.webp" alt="">
 <div id="cartel"><p id="teToca"></p><strong id="ganaNombre"></strong><span id="ganaCancion"></span></div>
-<div id="inicio"><p id="otra" hidden>El plató se ha abierto en otra pantalla</p><button id="empezar">Pulsa OK para empezar</button></div>
+<div id="cabecera"><i class="tela"></i><i class="tela der"></i><p class="p1"><span>Un año más,</span></p><p class="p2"><span>¡bienvenidas a Altea!</span></p><p class="p3"><span>Esta noche…</span></p><p class="p4"><span>edición les amigues</span></p><p class="p5"><span>¡Karaoke!</span></p></div>
+<div id="inicio"><p id="otra" hidden>El plató se ha abierto en otra pantalla</p><button id="empezar">Pulsa OK para encender la tele</button></div>
 </div>
 <section id="video"><div id="marco"><div id="yt"></div></div><footer><div id="cantaFoto"></div><div class="quien"><b id="cantaNombre"></b><span id="cantaCancion"></span></div><p id="pista"></p><button id="seguir" class="sec">Pausa</button><button id="saltar" class="sec">Cortar</button><div id="qr2"></div></footer></section>
 <p id="toast" hidden></p>
-<script src="../lib/mqtt.min.js?v=15"></script><script src="../lib/qrcode.js?v=15"></script><script src="../lib/red.js?v=15"></script><script src="../lib/caras.js?v=15"></script><script src="tv.js?v=15"></script></body></html>
+<script src="../lib/mqtt.min.js?v=17"></script><script src="../lib/qrcode.js?v=17"></script><script src="../lib/red.js?v=17"></script><script src="../lib/caras.js?v=17"></script><script src="tv.js?v=17"></script></body></html>

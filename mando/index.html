@@ -1,20 +1,23 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=13"></head><body>
+<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=17"></head><body>
 <main class="movil"><header class="cabeza"><h1><img src="../img/logo.webp?v=12" alt="Nochevaila, Altea" width="1524" height="438"></h1></header><p id="que" class="nota" role="status">Buscando la tele…</p>
-<div class="botones"><button class="ancho grande" data-c="girar" id="girar" disabled>¡Siguiente canción!</button>
-<button data-c="pausa" class="sec">Pausa / seguir</button><button data-c="saltar" class="sec">Cortar la que suena</button>
-<button data-c="auto" id="auto" class="sec ancho">Siguiente automática</button></div>
+<div class="botones">
+<button class="ancho grande" id="principal" hidden></button><p id="pie" class="nota ancho"></p>
+<button data-c="pausa" class="sec" data-en="canta">Pausa / seguir</button><button data-c="saltar" class="sec" data-en="canta">Cortar la que suena</button>
+<button data-c="auto" id="auto" class="sec ancho" data-en="espera">Siguiente automática</button>
+<button data-c="qr" id="qr" class="sec ancho" data-en="espera canta">Mostrar el QR en la tele</button>
+<button id="compartir" class="sec ancho" hidden>Compartir enlace para invitados</button></div>
 <h2 id="cuantas">En la ruleta</h2><div id="cola"></div>
 <h2>Al acabar la fiesta</h2><p class="nota">Borra de la tele las fotos, los nombres y la lista, y crea un QR nuevo. El de ahora dejará de valer.</p><button id="borrar" class="sec entero">Borrar todo</button></main>
-<script src="../lib/mqtt.min.js?v=13"></script><script src="../lib/red.js?v=13"></script><script>
+<script src="../lib/mqtt.min.js?v=17"></script><script src="../lib/red.js?v=17"></script><script>
 var $ = function (i) { return document.getElementById(i); }, estado = null, clave = location.hash.slice(1) || leer('clave', '');
 if (clave) guardar('clave', clave);
-var llave = null, vieja = 0;
+var llave = null, vieja = 0, invitados = '';
 var privada = clave && crypto.subtle.importKey('jwk', Object.assign({ d: clave }, MANDO_PUB), { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']).catch(function () { clave = ''; privada = null; pintar(); });
 var red = conectar(['llave', 'estado'], function () { return llave; }, function (d, canal) {
   if (canal === 'llave') {
     if (!privada || !d.pub || d.n < vieja) return;
-    vieja = d.n; llave = Promise.resolve(privada).then(function (p) { return acordar(p, d.pub); }).then(function (k) { return descifrar(k, deB64(d.sobre)); }).then(function (b) { return importar(b64(b)); });
+    vieja = d.n; llave = Promise.resolve(privada).then(function (p) { return acordar(p, d.pub); }).then(function (k) { return descifrar(k, deB64(d.sobre)); }).then(function (b) { invitados = new URL('../', location.href).href.split('#')[0] + '#' + b64(b); return importar(b64(b)); });
     llave.then(function () { mandar('hola'); }, function () { clave = ''; pintar(); }); return;
   }
   if (d.n && (!estado || d.n >= estado.n)) { estado = d; pintar(); }
@@ -25,15 +28,32 @@ $('borrar').onclick = function () {
   var b = this; if (seguro) { clearTimeout(seguro); seguro = 0; b.textContent = 'Borrado'; mandar('borrar'); return; }
   b.textContent = 'Pulsa otra vez para borrar todo'; seguro = setTimeout(function () { seguro = 0; b.textContent = 'Borrar todo'; }, 4000);
 };
+// El mismo enlace que lleva el QR; el del mando nunca se comparte.
+$('compartir').onclick = function () {
+  var b = this, t = 'Entra al karaoke de Nochevaila, hazte tu personaje y pide canción:', copiar = function () {
+    navigator.clipboard.writeText(t + ' ' + invitados).then(function () { b.textContent = 'Enlace copiado'; setTimeout(function () { b.textContent = 'Compartir enlace para invitados'; }, 3000); }, function () { prompt('Copia el enlace:', invitados); });
+  };
+  if (navigator.share) navigator.share({ title: 'Nochevaila', text: t, url: invitados }).catch(function (e) { if (e.name !== 'AbortError') copiar(); }); else copiar();
+};
 function mandar(c, id) { red.enviar('pedir', { t: 'mando', mid: nuevoId(), clave: clave, c: c, id: id }); }
-document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { mandar(b.dataset.c); }; });
+document.querySelectorAll('.botones button:not(#compartir)').forEach(function (b) { b.onclick = function () { mandar(b.dataset.c); }; });
 function pintar() {
   if (!clave) { $('que').textContent = 'Falta la clave: abre el enlace completo del mando.'; return; }
   if (!estado) return;
   var a = estado.ahora;
-  $('que').textContent = a ? a.nombre + (a.nombre2 ? ' y ' + a.nombre2 : '') + ': ' + a.cancion : estado.modo === 'girando' ? 'Eligiendo canción…' : 'Nadie cantando ahora mismo';
+  $('que').textContent = a ? a.nombre + (a.nombre2 ? ' y ' + a.nombre2 : '') + ': ' + a.cancion : estado.modo === 'girando' ? 'Eligiendo canción…' : estado.modo === 'telon' ? 'Telón cerrado, todo listo' : estado.modo === 'sala' ? 'El QR está en la tele' : estado.modo === 'cabecera' ? 'Suena la cabecera' : estado.modo === 'aplauso' ? 'Aplausos y fuegos' : 'Nadie cantando ahora mismo';
   $('auto').textContent = 'Siguiente automática: ' + (estado.auto ? 'sí' : 'no');
-  $('girar').disabled = estado.modo !== 'espera' || !estado.cola.length;
+  // Solo se ve el botón que toca en cada momento.
+  var m = estado.modo, gente = Object.keys(estado.fotos || {}).map(function (k) { return estado.fotos[k].n; }), P = {
+    telon: ['inicio', 'Inicio', 'Se abre el telón y empieza la cabecera.'],
+    cabecera: ['saltar', 'Saltar la cabecera', ''],
+    sala: estado.empezado ? ['qr', 'Volver al plató', ''] : ['inicio', 'Inicio', gente.length ? 'Ya dentro (' + gente.length + '): ' + gente.join(', ') + '. Al pulsar, entra todo el mundo al plató.' : 'Aún no ha entrado nadie.'],
+    espera: ['girar', '¡Siguiente canción!', estado.cola.length ? '' : 'Aún no hay canciones pedidas.'],
+    aplauso: ['saltar', 'Terminar el aplauso', '']
+  }[m], g = $('principal');
+  g.hidden = !P; $('pie').textContent = P ? P[2] : ''; if (P) { g.dataset.c = P[0]; g.textContent = P[1]; g.disabled = (m === 'espera' && !estado.cola.length) || (m === 'sala' && !estado.empezado && !gente.length); }
+  document.querySelectorAll('[data-en]').forEach(function (b) { b.hidden = b.dataset.en.split(' ').indexOf(m) < 0; });
+  $('compartir').hidden = !invitados;
   $('cuantas').textContent = 'En la ruleta: ' + estado.cola.length;
   $('cola').textContent = '';
   estado.cola.forEach(function (p) {

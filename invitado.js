@@ -32,7 +32,7 @@ function usar(f) {
 function usarNormal() { usar({ datos: Caras.jpeg(normal, 48000), vista: Caras.jpeg(normal, 48000), mini: Caras.mini(normal), c: 0, d: 0 }); }
 function usarRecorte() {
   var t = turno, d = decorado % 4, p = recortada;
-  return Caras.montar(p, d).then(function (c) { if (t === turno) usar({ datos: Caras.empaquetar(p), vista: Caras.jpeg(c, 48000), mini: Caras.mini(c), c: 1, d: d }); });
+  return Caras.montar(p, d).then(function (c) { if (t === turno) usar({ datos: Caras.empaquetar(p), vista: Caras.jpeg(c, 48000), mini: Caras.mini(c), c: p.cabeza ? 2 : 1, d: d }); });
 }
 function botonesFoto(estado) { // 'recortando', 'recortada', 'normal'
   $('estadoFoto').hidden = estado !== 'recortando'; $('ajustes').hidden = !recortada;
