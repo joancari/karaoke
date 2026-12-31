@@ -2,7 +2,8 @@ html,body{height:100%;overflow:hidden}
 body{font-size:2.8vh}
 section{position:fixed;inset:0;display:none}
 button{font-size:3vh;min-height:8vh;padding:0 4vh;border-radius:1.4vh}
-button:focus{outline:.7vh solid #fff;outline-offset:.6vh}
+button{border-width:.5vh;box-shadow:0 .8vh 0 var(--rosa)}
+button:focus{outline:.8vh solid #fff;outline-offset:.5vh}
 /* plató: ciudad de noche, paneles y franja dorada con onda */
 #plato{position:fixed;inset:0;overflow:hidden}
 #ciudad{position:absolute;inset:0;width:100%;height:100%}
@@ -10,44 +11,46 @@ button:focus{outline:.7vh solid #fff;outline-offset:.6vh}
 #franja::before,#franja::after{content:'';position:absolute;left:0;right:0;height:2.8vh;background:var(--barra);top:0}
 #franja::after{top:auto;bottom:0}
 #franja svg{position:absolute;left:0;top:50%;height:9vh;margin-top:-4.5vh;width:200vw;animation:onda 14s linear infinite}
-#onda{fill:none;stroke:var(--onda);stroke-width:3;vector-effect:non-scaling-stroke}
+#onda{fill:none;stroke:var(--rosa);stroke-width:4;vector-effect:non-scaling-stroke}
 @keyframes onda{to{transform:translateX(-100vw)}}
 #paneles{position:absolute;left:0;right:0;top:0;bottom:30vh;display:none}
-#paneles i{flex:1;background:center 25%/cover;border-right:.8vh solid var(--oro)}
+#paneles i{flex:1;background:center 25%/cover;border-right:1vh solid var(--oro)}
 #paneles i:last-child{border:0}
 #paneles i:nth-child(3){flex:1.45}
 [data-modo=gana] #paneles,[data-modo=inicio] #paneles{display:flex}
-.logo{font-size:12vh;text-align:center}
-.logo small{display:block;font-size:.48em;margin-bottom:.12em}
-[data-modo=inicio] #inicio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7vh;padding-top:16vh}
-#inicio .logo{font-size:21vh}
+.logo{font-size:9vh}
+[data-modo=inicio] #inicio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6vh;padding-top:4vh}
+#inicio .logo{font-size:18vh}
 [data-modo=espera] #ruleta,[data-modo=girando] #ruleta{display:block}
 #rueda{position:absolute;height:90vh;width:90vh;left:5vh;top:7vh;transition:left .8s}
 #disco{width:100%;height:100%;display:block;will-change:transform}
 #flecha{position:absolute;left:50%;top:-4.5vh;margin-left:-4vh;width:8vh;height:9vh;background:var(--barra);clip-path:polygon(0 0,100% 0,50% 100%)}
 #lado{position:absolute;left:101vh;right:4vh;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
-#lado .fila2{display:flex;align-items:center;gap:3vh;font-weight:700;font-size:3.2vh;line-height:1.25;text-shadow:0 .2vh 1vh #000}
-#lado .fila2 p{max-width:26vh}
-#qr{background:#fff;padding:1.6vh;border:.7vh solid var(--oro);flex:none}
-#qr svg{display:block;width:35vh;height:35vh}
-#cuantas{font-size:3.6vh;font-weight:900;text-shadow:0 .2vh 1vh #000;background:var(--noche);padding:0 2vh}
+#lado .fila2{display:flex;align-items:center;gap:2.6vh;background:var(--chicle);border:.6vh solid #111;padding:1.8vh 2.4vh;transform:rotate(1.5deg);box-shadow:0 .6vh 2vh #0009}
+#lado .fila2 p{width:23vh;font-size:5.6vh;line-height:1.16}
+#qr{background:#fff;padding:1.6vh;border:.6vh solid #111;flex:none}
+#qr svg{display:block;width:34vh;height:34vh}
+#cuantas{font-size:3.4vh;font-weight:900;text-shadow:0 .2vh 1vh #000;background:var(--noche);padding:0 2vh}
 [data-modo=girando] #lado{visibility:hidden}
 [data-modo=girando] #rueda{left:calc(50vw - 45vh)}
-[data-modo=gana] #gana{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:0 5vw 6vh}
-#gana p{font-size:5vh;font-weight:900;text-transform:uppercase;text-shadow:0 .3vh 1.4vh #000,0 0 .6vh #000}
-#gana strong{font-size:19vh;white-space:nowrap;animation:entra .5s cubic-bezier(.2,1.5,.4,1)}
-@keyframes entra{from{transform:scale(0)}}
-#gana span{font-size:4.6vh;font-weight:700;margin-top:3.5vh;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 1.4vh #000,0 0 1.4vh #000}
+[data-modo=gana] #gana{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:0 5vw 4.5vh}
+#cartel{background:var(--fuego);font-size:15vh;padding:.05em .4em .12em;transform:rotate(-3deg);animation:entra .5s cubic-bezier(.2,1.5,.4,1)}
+#cartel em{display:block;font-size:9vh;margin:-.75em 0 -.05em;transform:rotate(-2deg);color:#fff}
+#cartel strong{display:block;white-space:nowrap;color:var(--lima);transform:scaleY(1.12)}
+@keyframes entra{from{transform:rotate(20deg) scale(0)}}
+#gana>span{font-size:4.4vh;font-weight:900;margin-top:2.4vh;background:#111;padding:.8vh 2.4vh;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-modo=canta] #video{display:block;background:#000}
 #marco{position:absolute;left:0;right:0;top:0;bottom:17.9vh}
 #marco iframe,#yt{width:100%;height:100%;border:0;display:block}
 footer{position:absolute;left:0;right:0;bottom:0;height:17vh;background:linear-gradient(#0a1160,#03051f);box-shadow:0 -.9vh 0 var(--oro);display:flex;align-items:center;gap:2.4vh;padding:0 1vh 0 3vh}
 #cantaFoto{height:13vh;width:9.75vh;flex:none;background:center/cover;border:.4vh solid var(--oro)}
 footer>div:nth-child(2){flex:1}
-footer b{display:block;font-size:4.6vh;line-height:1.15;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer b.tocho{display:block;font-size:6.4vh;line-height:1.15;color:var(--lima);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 footer span{font-size:3vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 footer p{text-align:right;max-width:30vh;font-weight:700;line-height:1.2}
 #qr2{background:#fff;padding:.8vh;flex:none}
 #qr2 svg{display:block;width:13vh;height:13vh}
 #toast{position:fixed;left:50%;top:3vh;transform:translateX(-50%);background:#fff;color:var(--tinta);padding:2vh 4vh;border-radius:1.4vh;font-weight:900;font-size:3vh;z-index:5}
-@media(prefers-reduced-motion:reduce){#franja svg,#gana strong{animation:none}}
+@media(prefers-reduced-motion:reduce){#franja svg,#cartel{animation:none}}
+#bola{position:absolute;left:86vh;top:-2vh;width:19vh;height:20vh;background:url(../lib/bola.svg) center/contain no-repeat}
+[data-modo=girando] #bola{left:calc(50vw + 42vh)}
