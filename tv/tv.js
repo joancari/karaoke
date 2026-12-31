@@ -353,7 +353,10 @@ $('empezar').onclick = function () {
   try { var r = document.documentElement.requestFullscreen(); if (r) r.catch(function () {}); } catch (e) {}
   despierta(); esperar(); darLlave(); publicar(); publicarCaras(); setTimeout(prepararPalmas, 1500);
 };
-$('girar').onclick = girar; $('saltar').onclick = function () { terminar(); }; $('seguir').onclick = pausa;
+$('girar').onclick = girar;
+// Algunos navegadores de tele mueven un cursor: OK en cualquier punto del plató también vale.
+document.addEventListener('click', function (e) { if (modo === 'espera' && !e.target.closest('button')) girar(); });
+ $('saltar').onclick = function () { terminar(); }; $('seguir').onclick = pausa;
 function despierta() { try { navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {} }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && modo !== 'inicio') despierta(); });
 document.addEventListener('keydown', function (e) {
