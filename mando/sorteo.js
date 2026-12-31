@@ -6,7 +6,11 @@ function cual(p) { return p.nombre + (p.nombre2 ? ' y ' + p.nombre2 : ''); }
 function buena(p) { return p && typeof p.id === 'string' && typeof p.dev === 'string' && typeof p.nombre === 'string' && typeof p.cancion === 'string' && /^[\w-]{11}$/.test(p.vid); }
 function enlaceDe(k) { return new URL('../', location.href).href.split('#')[0] + '#' + k; }
 
+var seguroSorteo = 0;
 function empezarSorteo() {
+  var b = $('empezarSorteo'); // dos toques: aparta la tele y pararía la canción que suene
+  if (!seguroSorteo) { b.textContent = 'Se parará la tele. Pulsa otra vez para sortear aquí'; seguroSorteo = setTimeout(function () { seguroSorteo = 0; b.textContent = 'Sortear en este móvil y cantar en YouTube'; }, 5000); return; }
+  clearTimeout(seguroSorteo); seguroSorteo = 0; b.textContent = 'Sortear en este móvil y cantar en YouTube';
   if (!secreta) { secreta = b64(crypto.getRandomValues(new Uint8Array(16))); llave = importar(secreta); invitados = enlaceDe(secreta); }
   var e = estado || {};
   casa = { clave: secreta, tele: nuevoId(), n: e.n || 0, cola: [], hechas: e.hechas || [], cantadas: e.cantadas || {}, fotos: e.fotos || {}, caras: carasV, ahora: null, ultimo: '', buz: {}, visto: !!e.visto, empezado: !!e.empezado, dueto: !!e.dueto, auto: e.auto !== false };
