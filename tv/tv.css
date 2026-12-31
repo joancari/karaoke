@@ -191,12 +191,28 @@ footer button{font-size:calc(2.8*var(--u));min-height:calc(7.4*var(--u));padding
 #fuegos{background:linear-gradient(#050720a8 55%,#05072000)}
 .fuegos #fuegos,.fuegos #ventana{opacity:1}
 #qr2{display:none}.conqr #qr2{display:block}
-.paseo{position:absolute;right:0;bottom:0;width:0;height:0;z-index:5;animation:cruza 7s linear both}
-.paseo .muneco{width:calc(15.5*var(--u));height:calc(21.6*var(--u));left:0;bottom:calc(-5*var(--u));animation:bota .42s ease-in-out infinite alternate}
-.paseo .figura.cuadro{width:calc(9*var(--u));height:calc(12*var(--u));left:0;bottom:calc(1.5*var(--u))}
-.paseo b{position:absolute;right:calc(-15*var(--u));bottom:calc(17.5*var(--u));white-space:nowrap;font-family:var(--epoca);font-weight:900;font-size:calc(3*var(--u));line-height:1.25;padding:calc(.8*var(--u)) calc(2.4*var(--u));color:#fff;background:linear-gradient(#5b9cf0 0,#2560bd 46%,#0d3282 52%,#164aa6);border:4px solid #4fe07a;border-radius:12px;box-shadow:0 0 0 3px #04102e}
-@keyframes cruza{from{transform:translateX(calc(2*var(--a)))}to{transform:translateX(calc(-112*var(--a)))}}
 [data-modo=girando] #toast{display:none}
 
 #avisoOK{position:absolute;z-index:5;left:50%;top:calc(9*var(--u));transform:translateX(-50%);width:max-content;max-width:calc(150*var(--u));margin:0;padding:calc(2*var(--u)) calc(4*var(--u));border-radius:calc(2*var(--u));background:#ffd23f;color:#14204a;font-size:calc(5.4*var(--u));font-weight:900;line-height:1.15;text-align:center;pointer-events:none;box-shadow:0 0 0 calc(.6*var(--u)) #14204a}
 #avisoOK[hidden]{display:none}
+
+/* título de la canción, de fondo */
+#titulo{position:absolute;z-index:2;left:0;right:0;top:30px;height:440px;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:var(--epoca);line-height:.98;white-space:nowrap}
+#titulo b{font-weight:900;color:#fff1cf;-webkit-text-stroke:.05em #b9802c;paint-order:stroke fill;text-shadow:0 .02em 0 #9a6a22,0 .04em 0 #83591c,0 .06em 0 #6a4715,0 .12em .14em #000b;animation:cae .7s cubic-bezier(.2,1.3,.4,1) both}
+#titulo b+b{animation-delay:.12s}#titulo b+b+b{animation-delay:.24s}
+@keyframes cae{from{transform:translateY(-90px) scale(1.25);opacity:0}}
+[data-modo=gana] #titulo{display:flex}
+[data-modo=gana] #estrellas{height:710px;z-index:3}
+[data-modo=gana] #estrellas .figura{width:532px;height:710px}
+[data-modo=gana] #estrellas .muneco{width:510px}
+[data-modo=gana] #estrellas .figura.cuadro{width:400px;height:533px;margin-top:0}
+[data-modo=gana] #cartel{align-items:center;padding-bottom:44px}
+[data-modo=gana] #cartel>*{margin-left:0}
+[data-modo=gana] #teToca{font-size:34px;padding:6px 28px 9px;margin-bottom:10px}
+[data-modo=gana] #cartel span[hidden]{display:none}
+/* durante la canción, solo el vídeo; la barra de abajo sale únicamente si se pide el QR desde el mando */
+#marco{bottom:0}
+#video footer{display:none}
+.conqr #marco{bottom:calc(16*var(--u))}
+.conqr #video footer{display:flex}
+#seguir{display:none}

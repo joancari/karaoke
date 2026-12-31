@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 22, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 23, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -167,7 +167,7 @@ function figura(dev) {
 function manos() { var m = el('div', 'manos'); m.appendChild(el('i')); m.appendChild(el('i')); m.style.setProperty('--r', (.2 + Math.random() * .12).toFixed(2) + 's'); m.style.setProperty('--d', (-Math.random()).toFixed(2) + 's'); return m; }
 // Dos filas al tresbolillo: la mitad (o una más) delante y el resto detrás, más arriba. Se llenan del centro hacia fuera.
 function plazas(total) {
-  var F = Math.ceil(total / 2), paso = Math.min(330, 1800 / (total % 2 ? F : F + .5)), x0 = 960 - paso * ((total % 2 ? F : F + .5) - 1) / 2, P = [];
+  var F = Math.ceil(total / 2), paso = Math.min(310, 1800 / (total % 2 ? F : F + .5)), x0 = 960 - paso * ((total % 2 ? F : F + .5) - 1) / 2, P = [];
   for (var i = F; i < total; i++) P.push({ x: x0 + paso * (i - F + .5), atras: true });
   for (i = 0; i < F; i++) P.push({ x: x0 + paso * i });
   P.forEach(function (p, i) { p.i = i; p.w = paso * .83; });
@@ -198,8 +198,7 @@ function marcar() {
 }
 function entrar() {
   if (entrando || !entradas.length) return;
-  var dev = entradas[0]; if (modo === 'canta') { pasear(dev); return; }
-  if (modo !== 'espera') return;
+  var dev = entradas[0]; if (modo !== 'espera') return; // con una canción sonando no se tapa el vídeo: entra al acabar
   var s = Array.prototype.filter.call($('gradas').children, function (x) { return x.dataset.dev === dev; })[0];
   if (!s) { entradas.shift(); entrar(); return; }
   if (!imagenes[dev]) return; // cargar() vuelve a llamar
@@ -211,11 +210,6 @@ function entrar() {
   setTimeout(function () { s.classList.remove('sentandose'); entrando = false; if (presentando && !entradas.length) { presentando = false; musica(false); if (modo === 'espera') { esperar(); publicar(); } } sentar(); }, dur + 650);
 }
 // Quien llega a media canción cruza por el pie de la pantalla, sin tapar la letra ni parar nada.
-function pasear(dev) {
-  if (!imagenes[dev]) return;
-  entrando = true; entradas.shift(); var f = figura(dev), b = el('b', '', fotos[dev].n + ' ya está en el plató'), c = el('div', 'paseo'); c.appendChild(b); c.appendChild(f); $('video').appendChild(c);
-  setTimeout(function () { c.remove(); entrando = false; sentar(); }, 7000);
-}
 var pend = 0;
 function luegoPublicar() { clearTimeout(pend); pend = setTimeout(publicar, 150); }
 function publicar() {
@@ -450,11 +444,27 @@ function girar() {
     fin = true; giro = hasta; $('disco').style.transform = 'rotate(' + giro + 'deg)'; revelar(gana);
   }, DUR + 400);
 }
+function partes(c) { var i = c.search(/ [–—-] /); return i > 0 ? [c.slice(0, i), c.slice(i + 3)] : [c, '']; }
+// El título de la canción, enorme, como decorado detrás de quien sale: se reparte en las líneas que dejen la letra más grande.
+function titular(t) {
+  var L = t.split(/\s+/), c = Caras.lienzo(1, 1).getContext('2d'), mejor = null; c.font = '900 100px Montserrat, sans-serif';
+  var mide = function (x) { return c.measureText(x).width; };
+  for (var n = 1; n <= Math.min(4, L.length); n++) {
+    var lo = 0, hi = mide(L.join(' ')), R = null;
+    for (var k = 0; k < 18; k++) { // el ancho mínimo con el que caben n líneas
+      var m = (lo + hi) / 2, F = [], a = ''; L.forEach(function (w) { var j = a ? a + ' ' + w : w; if (mide(j) > m && a) { F.push(a); a = w; } else a = j; }); F.push(a);
+      if (F.length <= n && F.every(function (x) { return mide(x) <= m + .5; })) { hi = m; R = F; } else lo = m;
+    }
+    if (!R) R = [L.join(' ')];
+    var e = Math.min(330, 172000 / Math.max.apply(null, R.map(mide)), 440 / R.length / .98); if (!mejor || e > mejor[0] * 1.04) mejor = [e, R];
+  }
+  $('titulo').textContent = ''; $('titulo').style.fontSize = Math.floor(mejor[0]) + 'px'; mejor[1].forEach(function (x) { $('titulo').appendChild(el('b', '', x)); });
+}
 function revelar(p) {
   if (!cola.some(function (x) { return x.id === p.id; })) { esperar(); publicar(); return; } // la quitaron mientras giraba
   poner('gana'); cola = cola.filter(function (x) { return x.id !== p.id; }); ahora = p; ultimo = p.dev + (p.con || '');
-  var t = quien(p); $('ganaNombre').textContent = t; $('ganaCancion').textContent = p.cancion; $('teToca').textContent = p.con ? 'Os toca' : 'Te toca';
-  $('ganaNombre').style.fontSize = Math.min(124, 1350 / Math.max(7, t.length)) + 'px';
+  var t = quien(p); $('ganaNombre').textContent = t; var T = partes(p.cancion); $('ganaCancion').textContent = T[1]; $('ganaCancion').hidden = !T[1]; titular(T[0]); $('teToca').textContent = p.con ? 'Os toca' : 'Te toca';
+  $('ganaNombre').style.fontSize = Math.min(84, 1500 / Math.max(7, t.length)) + 'px';
   $('estrellas').textContent = ''; $('estrellas').appendChild(figura(p.dev)); if (p.con) $('estrellas').appendChild(figura(p.con));
   [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { pitido(f, .22, .2); }, i * 130); });
   publicar(); luego(function () { cantar(p); }, 6000);
@@ -471,7 +481,7 @@ function pitido(f, dur, vol) {
 function cantar(p) {
   poner('canta'); suena = p.vid; reserva = (p.otros || []).slice(); $('seguir').textContent = 'Pausa'; pintarCuenta();
   $('cantaNombre').textContent = quien(p); $('cantaCancion').textContent = p.cancion;
-  $('cantaFoto').textContent = ''; [p.dev, p.con].forEach(function (d) { if (d) $('cantaFoto').appendChild(figura(d)); }); publicar(); $('seguir').focus();
+  $('cantaFoto').textContent = ''; [p.dev, p.con].forEach(function (d) { if (d) $('cantaFoto').appendChild(figura(d)); }); publicar(); document.body.focus();
   if (ytListo) yt.loadVideoById(suena); else crearPlayer(suena);
   vigilar();
 }
@@ -606,6 +616,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 document.addEventListener('keydown', function (e) {
   var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], b = Array.prototype.filter.call(document.querySelectorAll('button'), function (x) { return x.offsetParent && !x.disabled; });
   if (e.key === 'Enter' && (modo === 'telon' || modo === 'sala' || modo === 'cabecera')) { pulsar(); e.preventDefault(); return; }
+  if (modo === 'canta') { if (e.key === 'Enter') { pausa(); e.preventDefault(); } return; }
   if (!b.length) return;
   var i = b.indexOf(document.activeElement);
   if (d) { b[(i + d + b.length) % b.length].focus(); e.preventDefault(); } else if (e.key === 'Enter' && i < 0) { b[0].focus(); b[0].click(); e.preventDefault(); }
