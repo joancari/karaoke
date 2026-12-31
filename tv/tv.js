@@ -1,8 +1,8 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 26, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 27, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
-var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null;
+var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null, dueto = false;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
 
 // Clave de la fiesta: la crea esta tele, va en el QR y cifra todo lo que se envía.
@@ -19,7 +19,7 @@ function pararRelojes() { relojes.forEach(clearTimeout); relojes = []; }
 function recuperar(e) {
   if (restaurado && e.n <= n) return;
   cola = (e.cola || []).filter(valida).concat(cola.filter(function (p) { return !(e.cola || []).some(function (x) { return x.id === p.id; }); }));
-  hechas = e.hechas || []; cantadas = e.cantadas || {}; empezado = !!e.empezado; visto = !!e.visto; auto = e.auto !== false; n = e.n; restaurado = true;
+  hechas = e.hechas || []; cantadas = e.cantadas || {}; empezado = !!e.empezado; visto = !!e.visto; dueto = !!e.dueto; auto = e.auto !== false; n = e.n; restaurado = true;
   cola = cola.filter(function (p) { return hechas.indexOf(p.id) < 0; });
   // Si se recargó a media canción, esa petición vuelve a la ruleta.
   if (e.ahora && valida(e.ahora) && hechas.indexOf(e.ahora.id) < 0 && !cola.some(function (x) { return x.id === e.ahora.id; })) cola.push(e.ahora);
@@ -80,6 +80,7 @@ function mandato(d) {
   if (d.c === 'girar') girar();
   if (d.c === 'saltar') { if (modo === 'cabecera') finCabecera(); else if (presentando) finDesfile(true); else terminar(); }
   if (d.c === 'inicio') inicio();
+  if (d.c === 'sorpresa') sorpresa();
   if (d.c === 'qr') mostrarQR();
   if (d.c === 'info') { $('info').hidden = !$('info').hidden; if (!$('info').hidden) informe(); }
   if (d.c === 'pausa') pausa();
@@ -268,7 +269,7 @@ function luegoPublicar() { clearTimeout(pend); pend = setTimeout(publicar, 150);
 function publicar() {
   if (modo === 'inicio' || dormida) return;
   hechas = hechas.slice(-200); n = Math.max(Date.now(), n + 1);
-  var e = { tele: tele, n: n, modo: modo, entrada: presentando, ahora: ahora, cola: cola, hechas: hechas, cantadas: cantadas, empezado: empezado, visto: visto, auto: auto, fotos: {} };
+  var e = { tele: tele, n: n, modo: modo, entrada: presentando, ahora: ahora, cola: cola, hechas: hechas, cantadas: cantadas, empezado: empezado, visto: visto, dueto: dueto, auto: auto, fotos: {} };
   Object.keys(fotos).forEach(function (k) { e.fotos[k] = { f: fotos[k].id, n: fotos[k].n }; });
   guardar('tele', e); red.enviar('estado', e, true);
 }
@@ -305,6 +306,12 @@ function inicio() {
     if (!empezado) { empezado = true; entradas = llegada.slice(0, 14); presentando = entradas.length > 0; if (presentando) musica(true); }
     esperar(); publicar();
   }
+}
+// Dúo de Joan y Aila antes de todo. Al acabar se vuelve al telón cerrado y la noche empieza desde el principio, sin perder perfiles ni peticiones.
+var SORPRESA = { id: 'sorpresa', nombre: 'Joan', nombre2: 'Aila', cancion: 'Start of Something New', vid: 'CxzHkOwojto', otros: ['vsGjdVbCxRU', 'O6ngygu1LAA'] };
+function sorpresa() {
+  if (modo !== 'telon' && !(dueto === false && !presentando && (modo === 'sala' || modo === 'espera'))) return;
+  pararRelojes(); cuenta = 0; visto = empezado = false; entradas = []; ahora = SORPRESA; cantar(SORPRESA);
 }
 function mostrarQR() {
   if (modo === 'canta') document.body.classList.toggle('conqr');
@@ -614,6 +621,7 @@ function terminar(entera) {
   if (modo === 'aplauso') { esperar(); publicar(); return; }
   if (modo !== 'canta' && modo !== 'gana') return;
   if (ytListo) yt.stopVideo();
+  if (ahora === SORPRESA) { ahora = null; dueto = true; telon(); publicar(); return; }
   var p = ahora; if (p) hechas.push(p.id);
   if (entera === true && p) [p.dev, p.con].forEach(function (d) { if (d) cantadas[d] = (cantadas[d] || 0) + 1; });
   if (entera === true && p) { ahora = null; aplaudir(p); } else esperar();
