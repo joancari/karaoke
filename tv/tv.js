@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 30, ESPERA = window.ESPERA || 5, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 32, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null, dueto = false;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -19,7 +19,7 @@ function pararRelojes() { relojes.forEach(clearTimeout); relojes = []; }
 function recuperar(e) {
   if (restaurado && e.n <= n) return;
   cola = (e.cola || []).filter(valida).concat(cola.filter(function (p) { return !(e.cola || []).some(function (x) { return x.id === p.id; }); }));
-  hechas = e.hechas || []; cantadas = e.cantadas || {}; empezado = !!e.empezado; visto = !!e.visto; dueto = !!e.dueto; auto = e.auto !== false || !e.solas; n = e.n; restaurado = true;
+  hechas = e.hechas || []; cantadas = e.cantadas || {}; empezado = !!e.empezado; visto = !!e.visto; dueto = !!e.dueto; auto = e.auto !== false; n = e.n; restaurado = true;
   cola = cola.filter(function (p) { return hechas.indexOf(p.id) < 0; });
   // Si se recargó a media canción, esa petición vuelve a la ruleta.
   if (e.ahora && valida(e.ahora) && hechas.indexOf(e.ahora.id) < 0 && !cola.some(function (x) { return x.id === e.ahora.id; })) cola.push(e.ahora);
@@ -269,7 +269,7 @@ function luegoPublicar() { clearTimeout(pend); pend = setTimeout(publicar, 150);
 function publicar() {
   if (modo === 'inicio' || dormida) return;
   hechas = hechas.slice(-200); n = Math.max(Date.now(), n + 1);
-  var e = { tele: tele, n: n, modo: modo, entrada: presentando, ahora: ahora, cola: cola, hechas: hechas, cantadas: cantadas, empezado: empezado, visto: visto, dueto: dueto, auto: auto, solas: 1, fotos: {} };
+  var e = { tele: tele, n: n, modo: modo, entrada: presentando, ahora: ahora, cola: cola, hechas: hechas, cantadas: cantadas, empezado: empezado, visto: visto, dueto: dueto, auto: auto, fotos: {} };
   Object.keys(fotos).forEach(function (k) { e.fotos[k] = { f: fotos[k].id, n: fotos[k].n }; });
   guardar('tele', e); red.enviar('estado', e, true);
 }
@@ -734,10 +734,10 @@ fetch('../version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) {
   t = t.trim(); if (/^\d+$/.test(t) && +t > VERSION && modo === 'inicio' && location.search.indexOf('v=' + t) < 0) location.replace(location.pathname + '?v=' + t + (/[?&]info/.test(location.search) ? '&info' : ''));
 }).catch(function () {});
 addEventListener('resize', encajar); encajar(); sentar(); $('empezar').focus();
-// Tras actualizarse sola sigue sin otro OK; si el navegador aún no deja sonar los efectos, volverán con el primer OK.
+// Tras actualizarse sola no hace falta otro OK, salvo que el navegador lo exija para el sonido.
 try {
   if (sessionStorage.getItem('sigue')) {
-    sessionStorage.removeItem('sigue'); setTimeout(function () { if (modo === 'inicio' && empezado) $('empezar').click(); }, 900);
-    ['keydown', 'pointerdown'].forEach(function (t) { document.addEventListener(t, function () { if (audio && audio.state === 'suspended') audio.resume(); }, true); });
+    sessionStorage.removeItem('sigue'); var prueba = new (window.AudioContext || window.webkitAudioContext)();
+    setTimeout(function () { var va = prueba.state === 'running'; prueba.close(); if (va && modo === 'inicio' && empezado) $('empezar').click(); }, 900);
   }
 } catch (e) {}

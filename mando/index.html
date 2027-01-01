@@ -1,43 +1,34 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=30"><style>
-#toca{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:10px;padding:20px 16px;border-radius:18px;background:#12276b;box-shadow:inset 0 0 0 2px var(--crema)}
-#toca p{font-weight:700;color:var(--calido)}#toca strong{font-size:32px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}#toca span{font-size:19px;overflow-wrap:anywhere;margin-bottom:6px}
-.carasToca{display:flex;justify-content:center;gap:12px}.carasToca:empty{display:none}.carasToca i{width:90px;height:120px;border-radius:10px;background:center/cover}
-.abrir{display:flex;align-items:center;justify-content:center;min-height:64px;border-radius:99px;background:var(--crema);color:var(--burdeos);font-weight:900;font-size:21px;text-decoration:none}
-.abrir.otra{min-height:48px;background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff8c;font-size:17px;font-weight:700}
-.sorteo .soloTele{display:none}</style></head><body>
+<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=32"></head><body>
 <main class="movil"><header class="cabeza"><h1><img src="../img/logo.webp?v=12" alt="Nochevaila, Altea" width="1524" height="438"></h1></header><p id="que" class="nota" role="status">Buscando la tele…</p>
 <div class="botones">
-<div id="toca" role="status" hidden></div>
 <button class="ancho grande" id="principal" hidden></button><p id="pie" class="nota ancho"></p>
 <button data-c="sorpresa" id="sorpresa" class="sec ancho" hidden>Sorpresa: Joan y Aila</button>
 <button data-c="pausa" class="sec" data-en="canta">Pausa / seguir</button><button data-c="otra" class="sec" data-en="canta">Probar otra versión</button><button data-c="saltar" class="sec" data-en="canta">Cortar la que suena</button>
 <button data-c="auto" id="auto" class="sec ancho" data-en="espera">Siguiente automática</button>
 <button data-c="qr" id="qr" class="sec ancho" data-en="espera canta">Mostrar el QR en la tele</button>
-<button id="compartir" class="sec ancho" hidden>Compartir enlace para invitados</button>
-<button id="empezarSorteo" class="sec ancho" hidden>Sortear en este móvil y cantar en YouTube</button><button id="volver" class="sec ancho" hidden>Volver a usar la tele</button></div>
+<button id="compartir" class="sec ancho" hidden>Compartir enlace para invitados</button></div>
 <h2 id="cuantas">En la ruleta</h2><div id="cola"></div>
-<div class="soloTele"><h2>Al acabar la fiesta</h2><p class="nota">Borra de la tele las fotos, los nombres y la lista, y crea un QR nuevo. El de ahora dejará de valer.</p><button id="borrar" class="sec entero">Borrar todo</button>
-<h2>Si algo se ve mal</h2><button id="info" class="sec entero">Mostrar los datos de la tele</button></div></main>
-<script src="../lib/mqtt.min.js?v=30"></script><script src="../lib/red.js?v=30"></script><script src="sorteo.js?v=31"></script><script>
+<h2>Al acabar la fiesta</h2><p class="nota">Borra de la tele las fotos, los nombres y la lista, y crea un QR nuevo. El de ahora dejará de valer.</p><button id="borrar" class="sec entero">Borrar todo</button>
+<h2>Si algo se ve mal</h2><button id="info" class="sec entero">Mostrar los datos de la tele</button></main>
+<script src="../lib/mqtt.min.js?v=32"></script><script src="../lib/red.js?v=32"></script><script>
 var $ = function (i) { return document.getElementById(i); }, estado = null, clave = location.hash.slice(1) || leer('clave', '');
 if (clave) guardar('clave', clave);
-var llave = casa ? importar(secreta) : null, vieja = 0, invitados = casa ? enlaceDe(secreta) : '';
+var llave = null, vieja = 0, invitados = '';
 var privada = clave && crypto.subtle.importKey('jwk', Object.assign({ d: clave }, MANDO_PUB), { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']).catch(function () { clave = ''; privada = null; pintar(); });
-var red = conectar(['llave', 'estado', 'caras', 'pedir', 'b/+'], function () { return llave; }, function (d, canal) {
-  if (canal !== 'llave' && alSorteo(d, canal)) return;
+var red = conectar(['llave', 'estado'], function () { return llave; }, function (d, canal) {
   if (canal === 'llave') {
-    if (casa || !privada || !d.pub || d.n < vieja) return;
-    vieja = d.n; llave = Promise.resolve(privada).then(function (p) { return acordar(p, d.pub); }).then(function (k) { return descifrar(k, deB64(d.sobre)); }).then(function (b) { secreta = b64(b); invitados = enlaceDe(secreta); return importar(secreta); });
+    if (!privada || !d.pub || d.n < vieja) return;
+    vieja = d.n; llave = Promise.resolve(privada).then(function (p) { return acordar(p, d.pub); }).then(function (k) { return descifrar(k, deB64(d.sobre)); }).then(function (b) { invitados = new URL('../', location.href).href.split('#')[0] + '#' + b64(b); return importar(b64(b)); });
     llave.then(function () { mandar('hola'); }, function () { clave = ''; pintar(); }); return;
   }
   if (d.n && (!estado || d.n >= estado.n)) { estado = d; pintar(); }
-}, function (ok) { if (ok && casa) publicarCasa(); if (!ok) $('que').textContent = 'Sin conexión, reintentando…'; else if (estado || casa) pintar(); });
+}, function (ok) { if (!ok) $('que').textContent = 'Sin conexión, reintentando…'; else if (estado) pintar(); });
 if (!clave) $('que').textContent = 'Falta la clave: abre el enlace completo del mando.';
 $('info').onclick = function () { mandar('info'); };
 var seguro = 0;
 $('borrar').onclick = function () {
-  var b = this; if (seguro) { clearTimeout(seguro); seguro = 0; b.textContent = 'Borrado'; mandar('borrar'); Object.keys(buzones).forEach(function (k) { red.claro('b/' + k, ''); }); return; }
+  var b = this; if (seguro) { clearTimeout(seguro); seguro = 0; b.textContent = 'Borrado'; mandar('borrar'); return; }
   b.textContent = 'Pulsa otra vez para borrar todo'; seguro = setTimeout(function () { seguro = 0; b.textContent = 'Borrar todo'; }, 4000);
 };
 // El mismo enlace que lleva el QR; el del mando nunca se comparte.
@@ -48,11 +39,10 @@ $('compartir').onclick = function () {
   if (navigator.share) navigator.share({ title: 'Nochevaila', text: t, url: invitados }).catch(function (e) { if (e.name !== 'AbortError') copiar(); }); else copiar();
 };
 function mandar(c, id) { red.enviar('pedir', { t: 'mando', mid: nuevoId(), clave: clave, c: c, id: id }); }
-document.querySelectorAll('.botones button:not(#compartir)').forEach(function (b) { b.onclick = function () { if (casa) { if (b === $('principal')) sortear(); return; } mandar(b.dataset.c); }; });
-$('empezarSorteo').onclick = empezarSorteo; $('volver').onclick = volverTele; pintar();
+document.querySelectorAll('.botones button:not(#compartir)').forEach(function (b) { b.onclick = function () { mandar(b.dataset.c); }; });
 function pintar() {
   if (!clave) { $('que').textContent = 'Falta la clave: abre el enlace completo del mando.'; return; }
-  if (pintarSorteo() || !estado) return;
+  if (!estado) return;
   var a = estado.ahora;
   $('que').textContent = a ? a.nombre + (a.nombre2 ? ' y ' + a.nombre2 : '') + ': ' + a.cancion : estado.modo === 'girando' ? 'Eligiendo canción…' : estado.modo === 'telon' ? 'Telón cerrado, todo listo' : estado.modo === 'sala' ? 'El QR está en la tele' : estado.modo === 'cabecera' ? 'Suena la cabecera' : estado.modo === 'aplauso' ? 'Aplausos y fuegos' : 'Nadie cantando ahora mismo';
   $('auto').textContent = 'Siguiente automática: ' + (estado.auto ? 'sí' : 'no');
@@ -68,15 +58,12 @@ function pintar() {
   document.querySelectorAll('[data-en]').forEach(function (b) { b.hidden = b.dataset.en.split(' ').indexOf(m) < 0; });
   $('sorpresa').hidden = !(m === 'telon' || !estado.dueto && !estado.entrada && (m === 'sala' || m === 'espera'));
   $('compartir').hidden = !invitados;
-  lista(estado.cola, function (p) { mandar('quitar', p.id); });
-}
-function lista(L, quita) {
-  $('cuantas').textContent = 'En la ruleta: ' + L.length;
+  $('cuantas').textContent = 'En la ruleta: ' + estado.cola.length;
   $('cola').textContent = '';
-  L.forEach(function (p) {
+  estado.cola.forEach(function (p) {
     var f = el('div', 'fila'), d = el('div'), b = el('button', 'sec', 'Quitar');
     d.appendChild(el('b', '', p.nombre + (p.nombre2 ? ' y ' + p.nombre2 : ''))); d.appendChild(el('span', '', p.cancion));
-    b.onclick = function () { quita(p); }; f.appendChild(d); f.appendChild(b); $('cola').appendChild(f);
+    b.onclick = function () { mandar('quitar', p.id); }; f.appendChild(d); f.appendChild(b); $('cola').appendChild(f);
   });
 }
 </script></body></html>

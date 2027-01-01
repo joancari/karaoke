@@ -15,8 +15,8 @@ var red = clave && conectar(['estado', 'caras'], function () { return llave; }, 
   if (!e.n || (estado && e.n < estado.n)) return;
   if (!estado) $('aviso').hidden = true;
   estado = e; repasar();
-}, function (ok) { if (ok) buzon(); if (!ok) decir('Sin conexión, reintentando…'); else if (!avisoFijo) $('aviso').hidden = true; },
-function () { caducada = true; decir('Este código ya no vale. Vuelve a escanear el QR de la tele.'); });
+}, function (ok) { if (!ok) decir('Sin conexión, reintentando…'); else if (!avisoFijo) $('aviso').hidden = true; },
+function () { decir('Este código ya no vale. Vuelve a escanear el QR de la tele.'); });
 
 function ver(q) { ['sinqr', 'ficha', 'canciones'].forEach(function (i) { $(i).hidden = i !== q; }); scrollTo(0, 0); }
 function fondo(e, f) { e.style.backgroundImage = f ? 'url(' + f.vista + ')' : ''; }
@@ -63,7 +63,7 @@ $('entrar').onclick = function () {
   if (per.cruda && !per.piel) { decir('Elige el tono de piel de tu muñeco.', 4000); $('tPiel').scrollIntoView({ block: 'center' }); return; }
   if (per.cruda && per.pelo === null) { decir('Elige un peinado, o «Sin pelo».', 4000); $('tPelo').scrollIntoView({ block: 'center' }); return; }
   if (!n) { decir('Falta tu nombre.', 4000); $('nombre').focus(); return; }
-  var sigue = function () { nombre = n; guardar('nombre', n); guardar('perfil', foto); mandarFoto(); buzon(); entrar(); };
+  var sigue = function () { nombre = n; guardar('nombre', n); guardar('perfil', foto); mandarFoto(); entrar(); };
   if (!per.cruda) { sigue(); return; }
   b.disabled = true; var d = Math.floor(Math.random() * 4), g = { cruda: per.cruda, piel: per.piel, pelo: per.pelo, color: per.color };
   Personaje.componer(per.img, per.piel, per.pelo, per.color, 1).then(function (p) {
@@ -72,9 +72,6 @@ $('entrar').onclick = function () {
 };
 $('editar').onclick = function () { ver('ficha'); pintarFicha(); };
 function entrar() { fondo($('miFoto'), foto); $('miNombre').textContent = nombre; ver('canciones'); }
-// Copia de lo suyo que se queda guardada en el servidor, cifrada: así llega aunque quien lleva la lista no esté mirando.
-var caducada = false;
-function buzon() { if (red && foto && nombre && !caducada) red.enviar('b/' + yo, { t: 'buzon', dev: yo, n: Date.now(), perfil: { id: foto.id, nombre: nombre, mini: foto.mini }, pedidos: mias }, true); }
 function mandarFoto() { red.enviar('pedir', { t: 'perfil', dev: yo, nombre: nombre, id: foto.id, datos: foto.datos, mini: foto.mini, c: foto.c, d: foto.d }); }
 
 function decir(t, ms) {
@@ -90,7 +87,7 @@ function situacion(p) {
   return 'enviando';
 }
 function repasar() {
-  var habia = mias.length; mias = mias.filter(function (p) { return situacion(p) !== 'hecha'; }); if (mias.length !== habia) buzon();
+  mias = mias.filter(function (p) { return situacion(p) !== 'hecha'; });
   guardar('mias', mias); pintarMias();
 }
 // Se reenvía hasta que la tele confirma que la tiene.
@@ -107,13 +104,13 @@ function pintarMias() {
   L.forEach(function (p) {
     var s = situacion(p), f = el('div', 'fila'), d = el('div'), otro = p.con ? (p.con === yo ? p.nombre : p.nombre2) : '';
     d.appendChild(el('b', '', p.cancion));
-    d.appendChild(el('span', '', (otro ? 'A dúo con ' + otro + '. ' : '') + { ahora: otro ? '¡Os toca! Al micro' : '¡Te toca! Al micro', cola: 'En la ruleta', enviando: 'Enviada, entra en un momento' }[s]));
+    d.appendChild(el('span', '', (otro ? 'A dúo con ' + otro + '. ' : '') + { ahora: otro ? '¡Os toca! Al micro' : '¡Te toca! Al micro', cola: 'En la ruleta', enviando: 'Enviando a la tele…' }[s]));
     f.appendChild(d);
     if (s !== 'ahora') {
       var b = el('button', 'sec', 'Quitar');
       b.onclick = function () {
         red.enviar('pedir', { t: 'quitar', mid: nuevoId(), id: p.id, dev: yo });
-        mias = mias.filter(function (x) { return x !== p; }); guardar('mias', mias); buzon(); pintarMias();
+        mias = mias.filter(function (x) { return x !== p; }); guardar('mias', mias); pintarMias();
       };
       f.appendChild(b);
     }
@@ -131,7 +128,7 @@ function pedir(cancion, vid, otros, alPedir) {
 function confirmar(con, nombre2) {
   var q = pendiente, p = { t: 'pedir', id: nuevoId(), dev: yo, nombre: nombre, cancion: q.cancion, vid: q.vid, otros: q.otros };
   if (con) { p.con = con; p.nombre2 = nombre2; }
-  $('hoja').close(); mias.push(p); guardar('mias', mias); red.enviar('pedir', p); buzon(); pintarMias();
+  $('hoja').close(); mias.push(p); guardar('mias', mias); red.enviar('pedir', p); pintarMias();
   decir('¡Pedida! ' + q.cancion + (con ? ', a dúo con ' + nombre2 : ''), 4000); if (q.fin) q.fin();
 }
 function pintarParejas() {
