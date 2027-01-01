@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=29"><style>
+<title>Mando de Nochevaila</title><link rel="stylesheet" href="../lib/base.css?v=30"><style>
 #toca{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:10px;padding:20px 16px;border-radius:18px;background:#12276b;box-shadow:inset 0 0 0 2px var(--crema)}
 #toca p{font-weight:700;color:var(--calido)}#toca strong{font-size:32px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}#toca span{font-size:19px;overflow-wrap:anywhere;margin-bottom:6px}
 .carasToca{display:flex;justify-content:center;gap:12px}.carasToca:empty{display:none}.carasToca i{width:90px;height:120px;border-radius:10px;background:center/cover}
@@ -19,7 +19,7 @@
 <h2 id="cuantas">En la ruleta</h2><div id="cola"></div>
 <div class="soloTele"><h2>Al acabar la fiesta</h2><p class="nota">Borra de la tele las fotos, los nombres y la lista, y crea un QR nuevo. El de ahora dejará de valer.</p><button id="borrar" class="sec entero">Borrar todo</button>
 <h2>Si algo se ve mal</h2><button id="info" class="sec entero">Mostrar los datos de la tele</button></div></main>
-<script src="../lib/mqtt.min.js?v=29"></script><script src="../lib/red.js?v=29"></script><script src="sorteo.js?v=30"></script><script>
+<script src="../lib/mqtt.min.js?v=30"></script><script src="../lib/red.js?v=30"></script><script src="sorteo.js?v=31"></script><script>
 var $ = function (i) { return document.getElementById(i); }, estado = null, clave = location.hash.slice(1) || leer('clave', '');
 if (clave) guardar('clave', clave);
 var llave = casa ? importar(secreta) : null, vieja = 0, invitados = casa ? enlaceDe(secreta) : '';

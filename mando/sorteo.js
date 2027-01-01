@@ -28,7 +28,7 @@ function guardarCasa(ya) {
 }
 function publicarCasa() {
   if (!casa) return;
-  red.enviar('estado', { tele: casa.tele, n: casa.n, modo: 'sorteo', ahora: casa.ahora, cola: casa.cola, hechas: casa.hechas, cantadas: casa.cantadas, empezado: casa.empezado, visto: casa.visto, dueto: casa.dueto, auto: casa.auto, fotos: casa.fotos }, true);
+  red.enviar('estado', { tele: casa.tele, n: casa.n, modo: 'sorteo', ahora: casa.ahora, cola: casa.cola, hechas: casa.hechas, cantadas: casa.cantadas, empezado: casa.empezado, visto: casa.visto, dueto: casa.dueto, auto: casa.auto, solas: 1, fotos: casa.fotos }, true);
 }
 function volverTele() {
   var antes = JSON.stringify(casa);
