@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#241210'];
-var VERSION = 33, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var VERSION = 34, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null, dueto = false;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -8,8 +8,9 @@ var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null,
 // Clave de la fiesta: la crea esta tele, va en el QR y cifra todo lo que se envía.
 var clave = leer('clave', null);
 if (!clave) { clave = b64(crypto.getRandomValues(new Uint8Array(16))); guardar('clave', clave); }
-var llave = importar(clave), fotos = leer('perfiles', {}), imagenes = {}, personas = {}, sobre = null;
+var llave = importar(clave), fotos = leer('perfiles', {}), imagenes = {}, rostros = {}, sobre = null;
 var URL_INVITADOS = new URL('../', location.href).href.split('#')[0] + '#' + clave;
+Object.keys(fotos).forEach(function (k) { if (!fotos[k].r || !fotos[k].cara) delete fotos[k]; }); // perfiles de la versión anterior: el móvil los vuelve a mandar
 var llegada = Object.keys(fotos).sort(function (a, b) { return fotos[a].t - fotos[b].t; }), entradas = [], entrando = false;
 
 function luego(f, ms) { relojes.push(setTimeout(f, ms)); }
@@ -33,8 +34,7 @@ function darLlave() {
   }).then(function (x) { return { sobre: b64(x[0]), pub: { kty: 'EC', crv: 'P-256', x: x[1].x, y: x[1].y } }; });
   sobre.then(function (x) { if (!dormida) red.claro('llave', { tele: tele, n: Date.now(), sobre: x.sobre, pub: x.pub }); }).catch(function (e) { console.error(e); });
 }
-// Una tele con la página antigua guardaba las cabezas nuevas como recorte sin cuerpo: se vuelven a pedir al móvil.
-llegada.forEach(function (k) { if (fotos[k].c === 1) fotos[k].id += '~'; cargar(k); });
+llegada.forEach(cargar);
 var local = leer('tele', null); if (local) recuperar(local);
 
 function valida(p) {
@@ -53,18 +53,18 @@ function recibir(d, canal) {
   if (d.mid) { if (vistos[d.mid]) return; vistos[d.mid] = 1; }
   var esJpeg = function (x, tope) { return typeof x === 'string' && x.length < tope && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); };
   if (d.t === 'perfil') {
-    if (typeof d.dev !== 'string' || d.dev.length > 40 || typeof d.id !== 'string' || typeof d.nombre !== 'string' || !d.nombre.trim() || !esJpeg(d.datos, 90000)) return;
+    if (typeof d.dev !== 'string' || d.dev.length > 40 || typeof d.id !== 'string' || typeof d.nombre !== 'string' || !d.nombre.trim() || !d.r || typeof d.r !== 'object' || !esJpeg(d.cara, 60000)) return;
     var F = fotos[d.dev], nuevo = !F; if (nuevo && llegada.length >= 60) return;
     if (nuevo || F.id !== d.id || F.n !== d.nombre.slice(0, 18)) {
       var otra = nuevo || F.id !== d.id;
-      fotos[d.dev] = { id: d.id, n: d.nombre.slice(0, 18), datos: d.datos, mini: esJpeg(d.mini, 5000) ? d.mini : '', c: d.c === 3 ? 3 : d.c === 2 ? 2 : d.c ? 1 : 0, d: d.d | 0, t: nuevo ? Date.now() : F.t };
-      guardar('perfiles', fotos); publicarCaras();
+      fotos[d.dev] = { id: d.id, n: d.nombre.slice(0, 18), r: Dibujo.limpiar(d.r, d.dev), cara: d.cara, d: d.d | 0, t: nuevo ? Date.now() : F.t };
+      guardar('perfiles', fotos);
       if (nuevo) { llegada.push(d.dev); if (empezado) entradas.push(d.dev); }
       if (otra) cargar(d.dev); else { sentar(); apuntados(); }
     }
     luegoPublicar();
   } else if (d.t === 'pedir' && valida(d)) {
-    if (!fotos[d.dev]) return; // sin foto no se entra; el móvil la reenvía
+    if (!fotos[d.dev]) return; // sin perfil no se entra; el móvil la reenvía
     if (hechas.indexOf(d.id) >= 0 || (ahora && ahora.id === d.id) || cola.some(function (p) { return p.id === d.id; })) { luegoPublicar(); return; }
     if (cola.filter(function (p) { return p.dev === d.dev; }).length >= 3 || cola.length >= 150) return;
     var con = typeof d.con === 'string' && d.con !== d.dev && fotos[d.con] ? d.con : null;
@@ -100,69 +100,27 @@ function borrarTodo() {
   red.claro('estado', ''); red.claro('caras', ''); setTimeout(function () { location.reload(); }, 1200);
 }
 function quien(p) { return p.nombre + (p.nombre2 ? ' y ' + p.nombre2 : ''); }
+// El móvil manda el óvalo de la cara y lo que se ha elegido; el personaje se dibuja aquí.
 function cargar(dev) {
-  var F = fotos[dev], i = new Image();
-  i.onload = function () {
-    if (fotos[dev] !== F) return;
-    var p = F.c ? Caras.desempaquetar(i) : null; if (F.c === 1 && esMuneca(p)) F.c = 3;
-    personas[dev] = p; cabezas[dev] = p && F.c > 1 ? soloCabeza(p, F.c === 3) : null;
-    if (!cabezas[dev]) calva.then(function (b) { if (b && fotos[dev] === F) { cabezas[dev] = soloCabeza(cabezaDe(b, p || i, !!p), true); if (modo === 'espera') dibujar(); sentar(); apuntados(); } });
-    (p ? (F.c === 3 ? Caras.vestir(p) : Promise.resolve(p)).then(function (q) { return Caras.montar(q, F.d); }) : Promise.resolve(i)).then(function (c) { if (fotos[dev] === F) { imagenes[dev] = c; if (modo === 'espera') dibujar(); sentar(); apuntados(); } });
-  };
-  i.src = F.datos;
-}
-// Sin óvalo también hay muñeco entero: la foto se pone en la cara de una cabeza neutra.
-var calva = new Promise(function (si) { var b = new Image(); b.onload = function () { si(b); }; b.onerror = function () { si(null); }; b.src = '../img/pelo/cabeza.webp?v=19'; });
-function esMuneca(p) { var a = function (y) { return p.getContext('2d').getImageData(150, y, 1, 1).data[3]; }; return a(375) > 200 && a(398) < 60; }
-function cabezaDe(b, im, recorte) {
-  var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, cx = w / 2, cy = h * .42, rx = Math.min(w, h) * .25;
-  if (recorte) { // el recorte lleva la coronilla en y=60; el ancho de la cabeza se mide justo debajo
-    var d = im.getContext('2d').getImageData(0, 0, w, h).data, L = [];
-    for (var y = 80; y < 140; y += 4) { var m = 0; for (var i = 0; i < w; i++) if (d[(y * w + i) * 4 + 3] > 128) m++; if (m) L.push(m); }
-    L.sort(function (q, r) { return q - r; }); rx = Math.max(30, Math.min(110, (L[L.length >> 1] || 120) * .46)); cy = 60 + rx * 1.5;
+  var F = fotos[dev], i = new Image(); F.r = Dibujo.limpiar(F.r, dev);
+  i.onerror = function () { if (fotos[dev] === F) listo(null); }; i.onload = function () { if (fotos[dev] === F) listo(i); }; i.src = F.cara;
+  function listo(im) {
+    rostros[dev] = im; cabezas[dev] = Dibujo.cabeza(F.r, 2, im);
+    Caras.montar(Dibujo.retrato(F.r, 1, im), F.d).then(function (c) { if (fotos[dev] !== F) return; imagenes[dev] = c; F.mini = Caras.mini(c); publicarCaras(); if (modo === 'espera') dibujar(); sentar(); apuntados(); });
   }
-  var o = Caras.lienzo(300, 400), c = o.getContext('2d'), k = Caras.lienzo(300, 400), x = k.getContext('2d'), s = 75 / rx;
-  c.drawImage(b, 0, 0, 300, 400); x.drawImage(im, 150 - cx * s, 193 - cy * s, w * s, h * s);
-  x.globalCompositeOperation = 'destination-in'; x.translate(150, 193); x.scale(75, 97); var g = x.createRadialGradient(0, 0, .84, 0, 0, 1); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-3, -3, 6, 6);
-  c.drawImage(k, 0, 0); return o;
 }
 var pendCaras = 0;
 function publicarCaras() {
   clearTimeout(pendCaras); pendCaras = setTimeout(function () { var m = {}; llegada.forEach(function (k) { if (fotos[k].mini) m[k] = fotos[k].mini; }); if (!dormida) red.enviar('caras', m, true); }, 400);
 }
-// Del encuadre fijo del móvil (cara de 150 px, barbilla en y=290) se queda la cabeza y un poco de cuello, que tapa el muñeco.
-function soloCabeza(p, muneca) {
-  var o = Caras.lienzo(300, 400), c = o.getContext('2d');
-  if (muneca) c.drawImage(p, 0, 0, 300, 400); else { // la cabeza de muñeco ya llega entera del móvil
-  c.beginPath(); c.moveTo(0, 0); c.lineTo(300, 0); c.lineTo(300, 200); c.bezierCurveTo(282, 245, 236, 268, 197, 291); c.lineTo(190, 345); c.lineTo(110, 345); c.lineTo(103, 291); c.bezierCurveTo(64, 268, 18, 245, 0, 200); c.closePath();
-  c.filter = 'blur(1.5px)'; c.fill(); c.filter = 'none'; c.globalCompositeOperation = 'source-in'; c.drawImage(p, 0, 0, 300, 400); }
-  // sombra bajo la barbilla y contraluces de teatro, pintados una sola vez
-  c.globalCompositeOperation = 'source-atop'; var g = c.createLinearGradient(0, 285, 0, 335); g.addColorStop(0, 'rgba(10,4,20,0)'); g.addColorStop(1, 'rgba(10,4,20,.75)'); c.fillStyle = g; c.fillRect(0, 285, 300, 115);
-  var s = Caras.lienzo(300, 400), x = s.getContext('2d'); x.drawImage(o, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffd79a'; x.fillRect(0, 0, 300, 400);
-  c.globalCompositeOperation = 'destination-over'; c.filter = 'blur(5px)'; c.globalAlpha = .55; c.drawImage(s, 0, -3); c.filter = 'none'; c.globalAlpha = 1;
-  return o;
-}
-// Muñeco de concurso: la cabeza de la foto sobre un cuerpo 3D. El traje depende del orden de llegada.
-function muneco(dev) {
-  var m = el('div', 'figura muneco'), k = Caras.lienzo(300, 400), t = Math.max(0, llegada.indexOf(dev)) % 9;
-  k.className = 'cabeza'; k.getContext('2d').drawImage(cabezas[dev], 0, 0); m.appendChild(k);
-  ['a', 'b'].forEach(function (p) { var i = new Image(); i.className = 'cuerpo ' + p; i.alt = ''; i.src = '../img/m' + t + p + '.webp?v=17'; m.appendChild(i); });
+// Si falta el perfil (una petición de alguien que ya no está) sale un maniquí sin tono de piel.
+function rasgos(dev) { if (fotos[dev]) return fotos[dev].r; var r = Dibujo.limpiar({}, dev); r.piel = -1; return r; }
+// El personaje para poner en pantalla, con los brazos delante (a) y arriba (b). K: detalle del dibujo, 1 si va a salir grande.
+function figura(dev, K) {
+  var m = el('div', 'figura muneco'), r = rasgos(dev), t = Math.max(0, llegada.indexOf(dev)) % 9, k = Dibujo.cabeza(r, K ? 2 : 1, rostros[dev]); k.className = 'cabeza'; m.appendChild(k);
+  ['a', 'b'].forEach(function (p) { var c = Dibujo.cuerpo(r, p, K || .5); c.className = 'cuerpo ' + p; m.appendChild(c); });
   m.style.setProperty('--ritmo', (2.6 + (t * 7 % 5) * .22).toFixed(2) + 's'); m.style.setProperty('--fase', (-t * .73).toFixed(2) + 's');
   return m;
-}
-// Una copia de la persona para poner en pantalla: recortada, o su foto enmarcada si no hay recorte.
-function figura(dev) {
-  if (cabezas[dev]) return muneco(dev);
-  var o = document.createElement('canvas'), f = personas[dev] || imagenes[dev]; o.width = 300; o.height = 400; o.className = personas[dev] ? 'figura' : 'figura cuadro';
-  if (!f) return o;
-  var c = o.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 400); c.drawImage(f, 0, 0, 300, 400);
-  // luz de teatro ya pintada: la parte baja en penumbra y, si va recortada, un contraluz cálido por detrás
-  g.addColorStop(.5, 'rgba(6,6,20,0)'); g.addColorStop(1, 'rgba(6,6,20,.62)'); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, 300, 400);
-  if (personas[dev]) {
-    var b = Caras.lienzo(300, 400), x = b.getContext('2d'); x.drawImage(f, 0, 0, 300, 400); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffd79a'; x.fillRect(0, 0, 300, 400);
-    c.globalCompositeOperation = 'destination-over'; c.drawImage(b, 0, -2); c.filter = 'blur(7px)'; c.globalAlpha = .7; c.drawImage(b, 0, -5); c.filter = 'none';
-  }
-  return o;
 }
 /* ---------- mesas ---------- */
 function manos() { var m = el('div', 'manos'); m.appendChild(el('i')); m.appendChild(el('i')); m.style.setProperty('--r', (.2 + Math.random() * .12).toFixed(2) + 's'); m.style.setProperty('--d', (-Math.random()).toFixed(2) + 's'); return m; }
@@ -244,9 +202,9 @@ var PALCO = [[17.5, -5.5], [17.5, 5.5], [24, -6.1], [24, 6.1], [32.5, -6.8], [32
   });
 })();
 function modelo(dev) {
-  var m = el('div', 'modelo'), c = el('div', 'cuerpazo'), t = Math.max(0, llegada.indexOf(dev)) % 9;
-  ['i', 'd'].forEach(function (l) { var p = new Image(); p.alt = ''; p.className = 'pierna ' + l; p.src = '../img/p' + t + '.webp?v=25'; c.appendChild(p); });
-  c.appendChild(figura(dev)); m.appendChild(c); return m;
+  var m = el('div', 'modelo'), c = el('div', 'cuerpazo');
+  ['i', 'd'].forEach(function (l) { var p = Dibujo.pierna(rasgos(dev), 1); p.className = 'pierna ' + l; c.appendChild(p); });
+  c.appendChild(figura(dev, 1)); m.appendChild(c); return m;
 }
 function desfilar(dev) {
   entrando = true; var P = $('pasarela'), N = $('pasNombre'), n, m = modelo(dev), IDA = 2700, POSE = 1800;
@@ -642,7 +600,7 @@ function terminar(entera) {
 function aplaudir(p) {
   poner('aplauso'); sentar(); var D = p.con ? [p.dev, p.con] : [p.dev];
   $('estrellas').textContent = ''; D.forEach(function (d, i) { // de pie junto al micro, a la escala del escenario
-    var m = modelo(d); m.classList.add('posa'); m.style.transform = 'translate(' + (960 - 352 + (D.length > 1 ? (i ? 92 : -92) : 0)) + 'px,' + (590 - 1405) + 'px) scale(.29)'; $('estrellas').appendChild(m);
+    var m = modelo(d); m.classList.add('posa'); m.style.transform = 'translate(' + (960 - 352 + (D.length > 1 ? (i ? 92 : -92) : -78)) + 'px,' + (590 - 1405) + 'px) scale(.29)'; $('estrellas').appendChild(m);
   });
   $('bravo').textContent = 'Bravo, ' + quien(p);
   Array.prototype.forEach.call($('gradas').children, function (s) { s.classList.toggle('fuera', D.indexOf(s.dataset.dev) >= 0); });
@@ -679,7 +637,6 @@ $('empezar').onclick = function () {
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
   try { var r = document.documentElement.requestFullscreen(); if (r) r.catch(function () {}); } catch (e) {}
   despierta(); if (empezado) esperar(); else if (visto) sala(); else telon(); sonido('cabecera'); sonido('entrada'); sonido('ovacion'); ['pasarela.jpg?v=33', 'marco.jpg?v=33', 'club2.jpg?v=33', 'foco.jpg?v=33'].forEach(function (f) { new Image().src = '../img/' + f; });
-  for (var t = 0; t < 9; t++) ['a', 'b'].forEach(function (p) { new Image().src = '../img/m' + t + p + '.webp?v=17'; });
   darLlave(); publicar(); publicarCaras(); setTimeout(prepararPalmas, 1500);
 };
 $('girar').onclick = girar;

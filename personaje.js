@@ -1,39 +1,11 @@
-// Personaje: un selfie encajado en un óvalo se convierte en la cara de una cabeza de muñeco. Todo ocurre en el móvil.
+// Selfie encajado en un óvalo: será la cara del personaje. Todo ocurre en el móvil.
 var Personaje = (function () {
   var $ = function (i) { return document.getElementById(i); };
-  var PIELES = [['Muy clara', '#f6d3bd'], ['Clara', '#ecb894'], ['Media', '#d79a6f'], ['Tostada', '#b5754a'], ['Oscura', '#8a5232'], ['Muy oscura', '#5c3423']];
-  var PELOS = [['corto', 'Corto'], ['media', 'Raya en medio'], ['rizado', 'Rizado'], ['flequillo', 'Con flequillo'], ['larga', 'Largo'], ['mono', 'Moño'], ['trenzas', 'Trenzas'], ['cresta', 'Cresta'], ['', 'Sin pelo']];
-  var COLORES = [['Negro', '#1b1513'], ['Castaño oscuro', '#38211a'], ['Castaño', '#5b3420'], ['Castaño claro', '#96643a'], ['Rubio', '#e3b04b'], ['Pelirrojo', '#c0522a'], ['Canoso', '#c9ccd2'], ['Rosa', '#ec5aa6'], ['Azul', '#2f7fe0']];
-  // Encuadre fijo que espera la tele: 300x400, óvalo de la cara centrado en (150,194). La foto guardada tiene el óvalo en el centro, con 100 px de radio.
-  var CX = 150, CY = 193, RX = 79, RY = 101, CRU = [400, 520], capas = {};
-  function capa(n) {
-    capas[n] = capas[n] || new Promise(function (si, no) { var i = new Image(); i.onload = function () { si(i); }; i.onerror = function () { delete capas[n]; no(new Error('capa ' + n)); }; i.src = 'img/pelo/' + n + '.webp?v=19'; });
-    return capas[n];
-  }
-  function tinte(im, color, w, h, luz) {
-    var c = Caras.lienzo(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h);
-    var d = x.getImageData(0, 0, w, h), p = d.data, R = [1, 3, 5].map(function (i) { return parseInt(color.substr(i, 2), 16); }), br = (luz ? 45 : 115) * (1 - (R[0] + R[1] + R[2]) / 1100);
-    for (var i = 0; i < p.length; i += 4) if (p[i + 3]) { var L = p[i + 1] / 255, m = luz ? Math.min(1, .16 + L / 1.12) : Math.min(1.12, L / .93), e = Math.max(0, L - .86) * br; if (luz) luz[i >> 2] = Math.max(.55, Math.min(1.06, L / .84)); for (var k = 0; k < 3; k++) p[i + k] = R[k] * m + e; }
-    x.putImageData(d, 0, 0); return c;
-  }
-  // K: escala (1 para enviar, 2 para enseñar en el móvil)
-  function componer(cara, piel, pelo, color, K) {
-    var w = Math.round(300 * K), h = Math.round(400 * K);
-    return Promise.all([capa('cabeza'), pelo ? capa(pelo) : null]).then(function (v) {
-      var o = Caras.lienzo(w, h), x = o.getContext('2d'), luz = new Float32Array(w * h); x.drawImage(tinte(v[0], piel || '#aeb6cc', w, h, luz), 0, 0);
-      if (cara) {
-        var c = Caras.lienzo(w, h), g = c.getContext('2d'), s = RX * K / 100; g.imageSmoothingQuality = 'high'; g.drawImage(cara, CX * K - CRU[0] / 2 * s, CY * K - CRU[1] / 2 * RY * K / 130.56, CRU[0] * s, CRU[1] * RY * K / 130.56);
-        // borde suavizado y el mismo volumen que la cabeza
-        var d = g.getImageData(0, 0, w, h), p = d.data;
-        for (var y = 0; y < h; y++) for (var i = 0; i < w; i++) {
-          var n = (y * w + i) * 4, a = Math.hypot((i / K - CX) / RX, (y / K - CY) / RY), t = Math.max(0, Math.min(1, (1 - a) / .3)), l = luz[n >> 2] || 1; l = 1 + (l - 1) * Math.min(1, a * a * 1.2);
-          p[n] *= l; p[n + 1] *= l; p[n + 2] *= l; p[n + 3] = p[n + 3] * t * t * (3 - 2 * t);
-        }
-        g.putImageData(d, 0, 0); x.drawImage(c, 0, 0);
-      }
-      if (v[1]) x.drawImage(tinte(v[1], color, w, h), 0, 0);
-      return o;
-    });
+  // La foto guardada tiene el óvalo en el centro, con 100 px de radio. A la tele solo va lo de dentro del óvalo.
+  var CRU = [400, 520];
+  function recortar(cruda) {
+    var c = Caras.lienzo(270, 352), x = c.getContext('2d'); x.fillStyle = '#b08a74'; x.fillRect(0, 0, 270, 352); x.beginPath(); x.ellipse(135, 176, 135, 176, 0, 0, 7); x.clip(); x.imageSmoothingQuality = 'high';
+    x.drawImage(cruda, CRU[0] / 2 - 100, CRU[1] / 2 - 130.56, 200, 261.12, 0, 0, 270, 352); return c;
   }
 
   /* ---------- cámara y ajuste ---------- */
@@ -45,7 +17,7 @@ var Personaje = (function () {
     x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, g.W, g.H); if (!vivo) { x.fillStyle = '#1a090a'; x.fillRect(0, 0, g.W, g.H); }
     if (vivo) { if (vid.videoWidth) { var e = Math.max(g.W / vid.videoWidth, g.H / vid.videoHeight); T = { x: 0, y: g.H / 2 - g.oy, s: e, r: 0 }; } } // el vídeo se ve debajo, en espejo y con el mismo encuadre
     else if (src) dibujaFoto(x, g.ox, g.oy, 1);
-    x.beginPath(); x.rect(0, 0, g.W, g.H); x.ellipse(g.ox, g.oy, g.rx, g.ry, 0, 0, 7); x.fillStyle = 'rgba(8,20,53,.74)'; x.fill('evenodd');
+    x.beginPath(); x.rect(0, 0, g.W, g.H); x.ellipse(g.ox, g.oy, g.rx, g.ry, 0, 0, 7); x.fillStyle = 'rgba(26,9,10,.74)'; x.fill('evenodd');
     x.beginPath(); x.ellipse(g.ox, g.oy, g.rx, g.ry, 0, 0, 7); x.lineWidth = 4; x.strokeStyle = '#f6e7c8'; x.stroke();
     x.strokeStyle = '#ffffff80'; x.lineWidth = 2; x.beginPath(); [-1, 1].forEach(function (k) { x.moveTo(g.ox + k * g.rx * .97, g.oy - g.ry * .08); x.lineTo(g.ox + k * g.rx * .8, g.oy - g.ry * .08); }); x.stroke(); // altura de los ojos
     if (vivo) pend = requestAnimationFrame(pinta);
@@ -103,5 +75,5 @@ var Personaje = (function () {
   cv.onwheel = function (e) { if (vivo || !src) return; e.preventDefault(); mover(0, 0, Math.exp(-e.deltaY / 500), 0, 0, 0); };
   [['menos', 1 / 1.06, 0], ['mas', 1.06, 0], ['giroI', 1, -.05], ['giroD', 1, .05]].forEach(function (b) { $(b[0]).onclick = function () { mover(0, 0, b[1], b[2], 0, 0); }; });
   addEventListener('resize', repinta); document.addEventListener('visibilitychange', function () { if (document.hidden && vivo) cerrar(); });
-  return { PIELES: PIELES, PELOS: PELOS, COLORES: COLORES, componer: componer, selfie: function (f, sin) { ultimoSin = sin; selfie(f, sin); }, deFoto: deFoto, reajustar: reajustar, capa: capa };
+  return { recortar: recortar, selfie: function (f, sin) { ultimoSin = sin; selfie(f, sin); }, deFoto: deFoto, reajustar: reajustar };
 })();
