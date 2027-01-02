@@ -1,6 +1,6 @@
 var $ = function (i) { return document.getElementById(i); };
-var COLORES = ['#6d0f1e', '#f3e2bf', '#17306f'];
-var VERSION = 32, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
+var COLORES = ['#6d0f1e', '#f3e2bf', '#241210'];
+var VERSION = 33, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
 var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null, dueto = false;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
@@ -164,37 +164,54 @@ function figura(dev) {
   }
   return o;
 }
-/* ---------- butacas ---------- */
+/* ---------- mesas ---------- */
 function manos() { var m = el('div', 'manos'); m.appendChild(el('i')); m.appendChild(el('i')); m.style.setProperty('--r', (.2 + Math.random() * .12).toFixed(2) + 's'); m.style.setProperty('--d', (-Math.random()).toFixed(2) + 's'); return m; }
-// Dos filas al tresbolillo: la mitad (o una más) delante y el resto detrás, más arriba. Se llenan del centro hacia fuera.
-function plazas(total) {
-  var F = Math.ceil(total / 2), paso = Math.min(310, 1800 / (total % 2 ? F : F + .5)), x0 = 960 - paso * ((total % 2 ? F : F + .5) - 1) / 2, P = [];
-  for (var i = F; i < total; i++) P.push({ x: x0 + paso * (i - F + .5), atras: true });
-  for (i = 0; i < F; i++) P.push({ x: x0 + paso * i });
-  P.forEach(function (p, i) { p.i = i; p.w = paso * .83; });
-  P.slice().sort(function (a, b) { return Math.abs(a.x - 960) - Math.abs(b.x - 960) || a.x - b.x; }).forEach(function (p, k) { p.turno = k; });
+// Mesitas redondas de dos, con el centro libre para ver el escenario. Hasta 10 caben en cinco mesas; con más gente se estrechan y se abren otras a los lados, hasta 14.
+// x: centro de la mesa; y: donde toca el suelo; k: escala; n: sillas. A los lados, el nombre va encima de la cabeza. Las de atrás van en los huecos de las de delante. Se llenan en este orden.
+function mesas(total) {
+  var D = function (x, k) { return { x: x, y: 994, k: k, n: 2, z: 9, w: 228, sep: 105, sube: 159, velas: 172 }; }, A = function (x, y, k, n, z) { return { x: x, y: y, k: k, n: n, z: z, w: 174, sep: 62, sube: 124, velas: 133, atras: true }; };
+  return total <= 10 ? [D(960, 1), D(340, 1), D(1580, 1), A(650, 814, 1, 2, 5), A(1270, 814, 1, 2, 5)]
+    : [D(730, .8), D(1190, .8), D(270, .8), D(1650, .8), A(500, 814, .9, 1, 5), A(1420, 814, .9, 1, 5), A(190, 735, .85, 2, 1), A(1730, 735, .85, 2, 1)];
+}
+function plazas(M) {
+  var P = [];
+  M.forEach(function (m) { for (var i = 0; i < m.n; i++) P.push({ x: m.x + (m.n > 1 ? (i ? 1 : -1) * m.sep * m.k : 0), y: m.y - m.sube * m.k, w: m.w * m.k, z: m.z, atras: m.atras }); });
   return P;
 }
+// Recorte de cada mueble en la imagen de 1920x1080: izquierda, arriba y ancho, medidos desde el centro de la mesa en el suelo.
+var MUEBLES = {mesa: [-307, -219, 581], silla: [-202, -375, 340], mesa2: [-225, -164, 412], silla2: [-163, -274, 275]}, montadas = 0;
+function mueble(que, x, m, z) {
+  var q = que + (m.atras ? '2' : ''), r = MUEBLES[q], i = new Image(); i.alt = ''; i.className = 'mueble'; i.src = '../img/' + q + '.webp?v=33';
+  i.style.cssText = 'left:' + (x + r[0] * m.k).toFixed(1) + 'px;top:' + (m.y + r[1] * m.k).toFixed(1) + 'px;width:' + (r[2] * m.k).toFixed(1) + 'px;z-index:' + z; $('mesitas').appendChild(i);
+}
+function montar(M) {
+  if (montadas === M.length) return; montadas = M.length; $('mesitas').textContent = '';
+  M.forEach(function (m, j) {
+    for (var i = 0; i < m.n; i++) mueble('silla', m.x + (m.n > 1 ? (i ? 1 : -1) * m.sep * m.k : 0), m, m.z);
+    mueble('mesa', m.x, m, m.z + 2);
+    var v = el('i', 'llama'); v.style.cssText = 'left:' + m.x + 'px;top:' + (m.y - m.velas * m.k) + 'px;z-index:' + (m.z + 2) + ';transform:scale(' + m.k * (m.atras ? .76 : 1) + ');animation-delay:-' + (j * .7).toFixed(1) + 's'; $('mesitas').appendChild(v);
+  });
+}
 function sentar() {
-  var g = $('gradas'), P = plazas(Math.max(9, Math.min(14, llegada.length))), sitio = []; llegada.forEach(function (k, i) { sitio[i % 14] = k; });
-  g.style.setProperty('--w', P[0].w + 'px');
-  while (g.children.length > P.length) g.removeChild(g.lastChild);
-  while (g.children.length < P.length) { var s = el('div', 'silla'); s.appendChild(el('i', 'pulsador')); s.appendChild(el('div', 'ocupante')); s.appendChild(el('b', 'chapa')); s.appendChild(manos()); g.appendChild(s); }
+  var g = $('gradas'), M = mesas(llegada.length), P = plazas(M), N = P.length, sitio = []; llegada.forEach(function (k, i) { sitio[i % N] = k; });
+  montar(M);
+  while (g.children.length > N) g.removeChild(g.lastChild);
+  while (g.children.length < N) { var s = el('div', 'silla'); s.appendChild(el('div', 'ocupante')); s.appendChild(el('b', 'chapa')); s.appendChild(manos()); g.appendChild(s); }
   P.forEach(function (p, i) {
-    var s = g.children[i], dev = sitio[p.turno], o = s.children[1], F = dev && fotos[dev], fuera = dev && entradas.indexOf(dev) >= 0;
+    var s = g.children[i], dev = sitio[i], o = s.children[0], F = dev && fotos[dev], fuera = dev && entradas.indexOf(dev) >= 0;
     var sello = F && imagenes[dev] ? dev + F.id : ''; s.dataset.dev = dev || '';
-    s.style.left = p.x + 'px'; s.style.setProperty('--w', p.w + 'px'); s.classList.toggle('atras', !!p.atras);
+    s.style.left = p.x + 'px'; s.style.top = p.y + 'px'; s.style.setProperty('--w', p.w + 'px'); s.style.setProperty('--z', p.z); s.classList.toggle('atras', !!p.atras); s.classList.toggle('lado', p.z === 1);
     if (o.dataset.sello !== sello) { o.dataset.sello = sello; o.textContent = ''; if (sello) o.appendChild(figura(dev)); s.classList.toggle('con', !!(sello && cabezas[dev])); }
-    s.classList.toggle('vacia', !sello || fuera); s.children[2].textContent = F && !fuera ? F.n : '';
+    s.classList.toggle('vacia', !sello || fuera); s.children[1].textContent = F && !fuera ? F.n : '';
   });
   marcar(); pintarCuenta(); entrar();
 }
-// Pulsador encendido: esa persona tiene una canción en la ruleta. Debajo del nombre, las que ya ha cantado.
+// Tarjeta encendida: esa persona tiene una canción en la ruleta. Debajo del nombre, las que ya ha cantado.
 function marcar() {
   Array.prototype.forEach.call($('gradas').children, function (s) {
     var d = s.dataset.dev, c = cantadas[d] || 0;
     s.classList.toggle('luz', !!d && cola.some(function (p) { return p.dev === d || p.con === d; }));
-    s.children[2].dataset.n = d && fotos[d] ? c + (c === 1 ? ' cantada' : ' cantadas') : '';
+    s.children[1].dataset.n = d && fotos[d] ? c + (c === 1 ? ' cantada' : ' cantadas') : '';
   });
 }
 function entrar() {
@@ -227,7 +244,7 @@ function desfilar(dev) {
   N.textContent = ''; N.className = '';
   if (!document.body.classList.contains('desfile')) {
     document.body.classList.add('desfile'); $('palcos').textContent = ''; desfiladas = []; if (!bucle) musica(true);
-    // quien ya estaba en el plató también aplaude
+    // quien ya estaba en el club también aplaude
     llegada.filter(function (k) { return entradas.indexOf(k) < 0 && cabezas[k]; }).slice(-8).forEach(function (k) { alPalco(k, modelo(k), false); });
   }
   n = desfiladas.length; m.style.transform = enPasarela(14); m.classList.add('anda'); $('andando').textContent = ''; $('andando').appendChild(m);
@@ -296,10 +313,10 @@ function pintarCuenta() {
   $('dentro').textContent = llegada.length === 1 ? '1 persona apuntada' : llegada.length + ' personas apuntadas';
   $('girar').disabled = !c; $('proxima').textContent = cuenta ? 'La siguiente, en ' + cuenta : '';
 }
-// Orden de la noche: telón cerrado, cabecera, QR en grande para apuntarse y plató.
+// Orden de la noche: telón cerrado, cabecera, QR en grande para apuntarse y el club.
 function telon() { poner('telon'); document.body.dataset.paso = 0; document.body.focus(); }
 function sala() { visto = true; poner('sala'); ahora = null; medir(); dibujar(); verTodos(); sentar(); apuntados(); document.body.focus(); }
-// «Inicio» en el mando: abre el telón y, con el QR en pantalla, pasa al plató y entran todos de uno en uno.
+// «Inicio» en el mando: abre el telón y, con el QR en pantalla, pasa al club y entran todos de uno en uno.
 function inicio() {
   if (modo === 'telon') cabecera();
   else if (modo === 'sala') {
@@ -341,7 +358,7 @@ function cabecera() {
 function pasos(s) {
   if (audio && s) try { sonando2 = audio.createBufferSource(); sonando2.buffer = s; sonando2.connect(audio.destination); sonando2.start(); } catch (e) { console.error(e); }
   // a: se abre el telón; b y c: oscuro, sin texto, antes de cada frase
-  [[1, 2200], ['a', 6900], [2, 8550], ['b', 13250], [3, 14550], [4, 18350], ['c', 21700], [5, 22550], [6, 28000]].forEach(function (p) { luego(function () { document.body.dataset.paso = p[0]; if (p[0] === 5) fuegos(5200, 0); }, p[1]); });
+  [[1, 2200], ['a', 6900], [2, 8550], ['b', 13250], [3, 14550], [4, 18350], ['c', 21700], [5, 22550], [6, 28000]].forEach(function (p) { luego(function () { document.body.dataset.paso = p[0]; if (p[0] === 5) confeti(4200); }, p[1]); });
   luego(finCabecera, 31500);
 }
 function finCabecera() {
@@ -350,7 +367,7 @@ function finCabecera() {
   delete document.body.dataset.paso; sala(); publicar();
 }
 var bajadas = {}, sonidos = {}, bucle = null;
-['cabecera', 'entrada', 'ovacion'].forEach(function (n) { bajadas[n] = fetch('../son/' + n + '.mp3?v=25').then(function (r) { if (!r.ok) throw new Error('sin sonido'); return r.arrayBuffer(); }).catch(function (e) { console.warn(e); return null; }); });
+['cabecera', 'entrada', 'ovacion'].forEach(function (n) { bajadas[n] = fetch('../son/' + n + '.mp3?v=33').then(function (r) { if (!r.ok) throw new Error('sin sonido'); return r.arrayBuffer(); }).catch(function (e) { console.warn(e); return null; }); });
 function sonido(n) {
   sonidos[n] = sonidos[n] || bajadas[n].then(function (b) { return audio && b ? new Promise(function (si) { audio.decodeAudioData(b, si, function () { si(null); }); }) : null; });
   return sonidos[n];
@@ -362,46 +379,19 @@ function musica(on) {
     if (!s || !presentando || bucle) return; var o = audio.createBufferSource(), g = audio.createGain(); o.buffer = s; o.loop = true; g.gain.value = .55; o.connect(g); g.connect(audio.destination); o.start(); bucle = { o: o, g: g };
   });
 }
-/* ---------- fuegos artificiales sobre Altea ---------- */
-var finFuegos = 0, chispas = [], cohetes = [], pintando = false;
-function fuegos(ms, vol) {
-  finFuegos = performance.now() + ms; document.body.classList.add('fuegos'); if (pintando) return;
-  pintando = true; chispas = []; cohetes = [];
-  var c = $('fuegos'), x = c.getContext('2d'), sig = 0, ant = performance.now(), TONOS = [[45, 100], [340, 95], [200, 95], [130, 80], [285, 90], [20, 95]];
-  x.clearRect(0, 0, 591, 320);
-  function estalla(k) {
-    var T = TONOS[azar(6)], dos = azar(3) === 0 ? TONOS[azar(6)] : T, r = 42 + Math.random() * 34, N = 64, forma = azar(3);
-    for (var i = 0; i < N; i++) {
-      var a = Math.random() * 6.283, v = r * (forma === 0 ? .92 + Math.random() * .1 : Math.sqrt(Math.random())), t = i % 2 ? T : dos;
-      chispas.push({ x: k.x, y: k.y, vx: Math.cos(a) * v * 2.1, vy: Math.sin(a) * v * 2.1, t: 0, d: 1.1 + Math.random() * .8, c: 'hsl(' + t[0] + ',' + t[1] + '%,', g: forma === 2 ? 26 : 13 });
-    }
-    x.globalCompositeOperation = 'lighter'; var g = x.createRadialGradient(k.x, k.y, 0, k.x, k.y, 90); g.addColorStop(0, 'hsla(' + T[0] + ',100%,80%,.55)'); g.addColorStop(1, 'hsla(' + T[0] + ',100%,60%,0)'); x.fillStyle = g; x.fillRect(k.x - 90, k.y - 90, 180, 180);
-    if (vol) trueno(vol, (k.x / 591 - .5) * 1.2);
-  }
-  function cuadro(ahora_) {
-    var dt = Math.min(.05, (ahora_ - ant) / 1000), quedan = ahora_ < finFuegos; if (dt < .014) { requestAnimationFrame(cuadro); return; } ant = ahora_;
-    if (quedan && ahora_ > sig && chispas.length < 420) { sig = ahora_ + 230 + Math.random() * 330; cohetes.push({ x: 60 + Math.random() * 470, y: 262, m: 44 + Math.random() * 80, v: 210 }); }
-    x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,' + Math.min(.4, dt * 3.8) + ')'; x.fillRect(0, 0, 591, 320); x.globalCompositeOperation = 'lighter';
-    cohetes = cohetes.filter(function (k) { k.y -= k.v * dt; x.fillStyle = '#ffd9a0'; x.fillRect(k.x, k.y, 1.6, 4); if (k.y > k.m) return true; estalla(k); return false; });
-    chispas = chispas.filter(function (p) {
-      p.t += dt; var f = Math.exp(-1.9 * dt); p.vx *= f; p.vy = p.vy * f + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; var q = p.t / p.d; if (q >= 1) return false;
-      x.fillStyle = p.c + (q < .18 ? 92 : 66) + '%)'; x.globalAlpha = q > .6 && azar(3) === 0 ? .25 : 1 - q * q; x.fillRect(p.x, p.y, 2.6, 2.6); return true;
-    });
-    x.globalAlpha = 1;
-    if (quedan || chispas.length || cohetes.length) requestAnimationFrame(cuadro); else { pintando = false; x.clearRect(0, 0, 591, 320); document.body.classList.remove('fuegos'); }
+/* ---------- confeti dorado en el aplauso y al final de la cabecera ---------- */
+var finConfeti = 0, papeles = [], pintando = false;
+function confeti(ms) {
+  finConfeti = performance.now() + ms; document.body.classList.add('fiesta'); if (pintando) return;
+  pintando = true; papeles = []; var x = $('confeti').getContext('2d'), ant = performance.now(), T = ['#ffd98a', '#e0a94e', '#fff1cf', '#c9202f', '#f6e7c8'];
+  function cuadro(t) {
+    var dt = Math.min(.05, (t - ant) / 1000); if (dt < .014) { requestAnimationFrame(cuadro); return; } ant = t;
+    if (t < finConfeti && papeles.length < 110) for (var i = 0; i < 2; i++) papeles.push({ x: Math.random() * 960, y: -8, v: 70 + Math.random() * 70, a: Math.random() * 6, g: 3 + Math.random() * 5, c: T[azar(5)], s: 4 + Math.random() * 4 });
+    x.clearRect(0, 0, 960, 540);
+    papeles = papeles.filter(function (p) { p.a += p.g * dt; p.y += p.v * dt; p.x += Math.sin(p.a * .5) * 26 * dt; x.fillStyle = p.c; x.fillRect(p.x, p.y, p.s, p.s * 1.5 * Math.abs(Math.cos(p.a)) + .6); return p.y < 545; });
+    if (papeles.length || t < finConfeti) requestAnimationFrame(cuadro); else { pintando = false; document.body.classList.remove('fiesta'); }
   }
   requestAnimationFrame(cuadro);
-}
-var ruidoBajo = null;
-function trueno(vol, lado) {
-  if (!audio) return;
-  try {
-    var f = audio.sampleRate, t = audio.currentTime;
-    if (!ruidoBajo) { var L = Math.floor(f * 1.3), d; ruidoBajo = audio.createBuffer(1, L, f); d = ruidoBajo.getChannelData(0); for (var i = 0, y = 0; i < L; i++) { y += .06 * (Math.random() * 2 - 1 - y); var s = i / f; d[i] = (y * 5 * Math.exp(-s / .28) + (Math.random() * 2 - 1) * .12 * Math.exp(-Math.pow((s - .5) / .22, 2)) * (Math.random() < .12 ? 1 : .1)) * Math.min(1, i / 60); } }
-    var o = audio.createBufferSource(), g = audio.createGain(); o.buffer = ruidoBajo; o.playbackRate.value = .8 + Math.random() * .5; g.gain.value = vol * (.6 + Math.random() * .4); o.connect(g);
-    if (audio.createStereoPanner) { var p = audio.createStereoPanner(); p.pan.value = lado; g.connect(p); p.connect(audio.destination); } else g.connect(audio.destination);
-    o.start(t);
-  } catch (e) { console.error(e); }
 }
 function esperar() {
   poner('espera'); ahora = null; medir(); dibujar(); sentar(); verTodos();
@@ -435,10 +425,10 @@ function dibujar() {
 // La cabeza se asoma por un agujero redondo del disco, con aro dorado y sombra por dentro.
 function agujero(c, dev, x, y, r) {
   var im = cabezas[dev], g; c.save(); c.translate(x, y);
-  c.beginPath(); c.arc(0, 0, r, 0, 7); g = c.createRadialGradient(0, r * .3, r * .1, 0, 0, r); g.addColorStop(0, '#2b4fb0'); g.addColorStop(1, '#0a1640'); c.fillStyle = g; c.fill();
+  c.beginPath(); c.arc(0, 0, r, 0, 7); g = c.createRadialGradient(0, r * .3, r * .1, 0, 0, r); g.addColorStop(0, '#8a3a22'); g.addColorStop(1, '#200a08'); c.fillStyle = g; c.fill();
   c.save(); c.clip();
   if (im) { var e = r * 1.72 / 270; c.drawImage(im, -150 * e, -160 * e, 300 * e, 400 * e); }
-  g = c.createRadialGradient(0, r * .14, r * .74, 0, r * .1, r * 1.12); g.addColorStop(0, 'rgba(4,6,24,0)'); g.addColorStop(1, 'rgba(4,6,24,.8)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore();
+  g = c.createRadialGradient(0, r * .14, r * .74, 0, r * .1, r * 1.12); g.addColorStop(0, 'rgba(18,5,4,0)'); g.addColorStop(1, 'rgba(18,5,4,.8)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore();
   var w = Math.max(4, r * .075); g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#8a5a1c'); g.addColorStop(.5, '#e9b95c'); g.addColorStop(1, '#fff0bd'); c.beginPath(); c.arc(0, 0, r, 0, 7); c.lineWidth = w; c.strokeStyle = g; c.stroke();
   c.restore();
 }
@@ -643,10 +633,12 @@ function terminar(entera) {
 }
 function aplaudir(p) {
   poner('aplauso'); sentar(); var D = p.con ? [p.dev, p.con] : [p.dev];
-  $('estrellas').textContent = ''; D.forEach(function (d) { $('estrellas').appendChild(figura(d)); });
+  $('estrellas').textContent = ''; D.forEach(function (d, i) { // de pie junto al micro, a la escala del escenario
+    var m = modelo(d); m.classList.add('posa'); m.style.transform = 'translate(' + (960 - 352 + (D.length > 1 ? (i ? 92 : -92) : 0)) + 'px,' + (590 - 1405) + 'px) scale(.29)'; $('estrellas').appendChild(m);
+  });
   $('bravo').textContent = 'Bravo, ' + quien(p);
   Array.prototype.forEach.call($('gradas').children, function (s) { s.classList.toggle('fuera', D.indexOf(s.dataset.dev) >= 0); });
-  aplauso(8, 1); fuegos(6800, .5); luego(function () { esperar(); publicar(); }, 8500);
+  aplauso(8, 1); confeti(3500); luego(function () { esperar(); publicar(); }, 8500);
 }
 // Aplauso sintetizado: cientos de palmadas cortas de ruido, cada una con su tono, repartidas por el estéreo.
 var palmas = null;
@@ -678,12 +670,12 @@ qr('qr'); qr('qr2');
 $('empezar').onclick = function () {
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
   try { var r = document.documentElement.requestFullscreen(); if (r) r.catch(function () {}); } catch (e) {}
-  despierta(); if (empezado) esperar(); else if (visto) sala(); else telon(); sonido('cabecera'); sonido('entrada'); sonido('ovacion'); ['pasarela.jpg?v=25', 'marco.jpg?v=26'].forEach(function (f) { new Image().src = '../img/' + f; });
+  despierta(); if (empezado) esperar(); else if (visto) sala(); else telon(); sonido('cabecera'); sonido('entrada'); sonido('ovacion'); ['pasarela.jpg?v=33', 'marco.jpg?v=33', 'club2.jpg?v=33', 'foco.jpg?v=33'].forEach(function (f) { new Image().src = '../img/' + f; });
   for (var t = 0; t < 9; t++) ['a', 'b'].forEach(function (p) { new Image().src = '../img/m' + t + p + '.webp?v=17'; });
   darLlave(); publicar(); publicarCaras(); setTimeout(prepararPalmas, 1500);
 };
 $('girar').onclick = girar;
-// Algunos navegadores de tele mueven un cursor: OK en cualquier punto del plató también vale.
+// Algunos navegadores de tele mueven un cursor: OK en cualquier punto también vale.
 document.addEventListener('click', function (e) { if (e.target.closest('button')) return; pulsar(); });
 function pulsar() { if (modo === 'espera') girar(); else if (modo === 'sala' || modo === 'telon') inicio(); else if (modo === 'cabecera') finCabecera(); }
  $('seguir').onclick = pausa;
@@ -699,7 +691,7 @@ document.addEventListener('keydown', function (e) {
 });
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px Montserrat').then(function () { if (modo === 'espera') dibujar(); }, function () {});
 var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
-// El plató mide siempre 1920x1080 y se ajusta a la pantalla.
+// El club mide siempre 1920x1080 y se ajusta a la pantalla.
 // innerWidth no vale: en Android crece con lo que se sale de la pantalla. Se toma lo que se ve de verdad.
 // YouTube elige la calidad por el tamaño del reproductor: se le da uno pequeño y se amplía, para que pese menos de bajar y de pintar.
 // Si aun así se para a cargar, la próxima vez que se cargue un vídeo se encoge un poco más. Nunca con uno sonando.

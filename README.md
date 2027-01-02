@@ -1,4 +1,4 @@
-# Karaoke de Nochevieja
+# Karaoke
 
 - `/tv/`: pantalla de la tele, con el QR, la ruleta y el vídeo.
 - `/`: página de los invitados para pedir canción.

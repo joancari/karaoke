@@ -42,7 +42,7 @@ var Personaje = (function () {
   function pinta() {
     pend = 0; if (capt.hidden) return;
     var g = geo(), D = Math.min(2, window.devicePixelRatio || 1), w = Math.round(g.W * D), h = Math.round(g.H * D); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, g.W, g.H); if (!vivo) { x.fillStyle = '#081435'; x.fillRect(0, 0, g.W, g.H); }
+    x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, g.W, g.H); if (!vivo) { x.fillStyle = '#1a090a'; x.fillRect(0, 0, g.W, g.H); }
     if (vivo) { if (vid.videoWidth) { var e = Math.max(g.W / vid.videoWidth, g.H / vid.videoHeight); T = { x: 0, y: g.H / 2 - g.oy, s: e, r: 0 }; } } // el vídeo se ve debajo, en espejo y con el mismo encuadre
     else if (src) dibujaFoto(x, g.ox, g.oy, 1);
     x.beginPath(); x.rect(0, 0, g.W, g.H); x.ellipse(g.ox, g.oy, g.rx, g.ry, 0, 0, 7); x.fillStyle = 'rgba(8,20,53,.74)'; x.fill('evenodd');
