@@ -2,7 +2,7 @@ var $ = function (i) { return document.getElementById(i); };
 var COLORES = ['#6d0f1e', '#f3e2bf', '#241210'];
 var VERSION = 33, ESPERA = 30, tele = nuevoId(), nacida = Date.now(), modo = 'inicio', restaurado = false, dormida = false;
 var cola = [], hechas = [], ahora = null, ultimo = '', auto = true, vistos = {}, n = 0;
-var cantadas = {}, cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null, dueto = false;
+var cabezas = {}, empezado = false, visto = false, presentando = false, sonando2 = null, dueto = false;
 var giro = 0, porciones = [], cuenta = 0, relojes = [], audio = null, yt = null, ytListo = false, suena = '', reserva = [];
 
 // Clave de la fiesta: la crea esta tele, va en el QR y cifra todo lo que se envía.
@@ -19,7 +19,7 @@ function pararRelojes() { relojes.forEach(clearTimeout); relojes = []; }
 function recuperar(e) {
   if (restaurado && e.n <= n) return;
   cola = (e.cola || []).filter(valida).concat(cola.filter(function (p) { return !(e.cola || []).some(function (x) { return x.id === p.id; }); }));
-  hechas = e.hechas || []; cantadas = e.cantadas || {}; empezado = !!e.empezado; visto = !!e.visto; dueto = !!e.dueto; auto = e.auto !== false; n = e.n; restaurado = true;
+  hechas = e.hechas || []; empezado = !!e.empezado; visto = !!e.visto; dueto = !!e.dueto; auto = e.auto !== false; n = e.n; restaurado = true;
   cola = cola.filter(function (p) { return hechas.indexOf(p.id) < 0; });
   // Si se recargó a media canción, esa petición vuelve a la ruleta.
   if (e.ahora && valida(e.ahora) && hechas.indexOf(e.ahora.id) < 0 && !cola.some(function (x) { return x.id === e.ahora.id; })) cola.push(e.ahora);
@@ -167,15 +167,15 @@ function figura(dev) {
 /* ---------- mesas ---------- */
 function manos() { var m = el('div', 'manos'); m.appendChild(el('i')); m.appendChild(el('i')); m.style.setProperty('--r', (.2 + Math.random() * .12).toFixed(2) + 's'); m.style.setProperty('--d', (-Math.random()).toFixed(2) + 's'); return m; }
 // Mesitas redondas de dos, con el centro libre para ver el escenario. Hasta 10 caben en cinco mesas; con más gente se estrechan y se abren otras a los lados, hasta 14.
-// x: centro de la mesa; y: donde toca el suelo; k: escala; n: sillas. A los lados, el nombre va encima de la cabeza. Las de atrás van en los huecos de las de delante. Se llenan en este orden.
+// x: centro de la mesa; y: donde toca el suelo; k: escala; n: sillas. Las de atrás van en los huecos de las de delante. Se llenan en este orden.
 function mesas(total) {
-  var D = function (x, k) { return { x: x, y: 994, k: k, n: 2, z: 9, w: 228, sep: 105, sube: 159, velas: 172 }; }, A = function (x, y, k, n, z) { return { x: x, y: y, k: k, n: n, z: z, w: 174, sep: 62, sube: 124, velas: 133, atras: true }; };
+  var D = function (x, k) { return { x: x, y: 1080 - 86 * k, k: k, n: 2, z: 9, w: 228, sep: 105, sube: 159, velas: 172, pie: 84, cs: 74, cw: 138, ch: 52 }; }, A = function (x, y, k, n, z) { return { x: x, y: y, k: k, n: n, z: z, w: 174, sep: 62, sube: 124, velas: 133, pie: 62, cs: 54, cw: 102, ch: 40, atras: true }; };
   return total <= 10 ? [D(960, 1), D(340, 1), D(1580, 1), A(650, 814, 1, 2, 5), A(1270, 814, 1, 2, 5)]
-    : [D(730, .8), D(1190, .8), D(270, .8), D(1650, .8), A(500, 814, .9, 1, 5), A(1420, 814, .9, 1, 5), A(190, 735, .85, 2, 1), A(1730, 735, .85, 2, 1)];
+    : [D(730, .8), D(1190, .8), D(270, .8), D(1650, .8), A(500, 814, .9, 1, 5), A(1420, 814, .9, 1, 5), A(190, 695, .85, 2, 1), A(1730, 695, .85, 2, 1)];
 }
 function plazas(M) {
   var P = [];
-  M.forEach(function (m) { for (var i = 0; i < m.n; i++) P.push({ x: m.x + (m.n > 1 ? (i ? 1 : -1) * m.sep * m.k : 0), y: m.y - m.sube * m.k, w: m.w * m.k, z: m.z, atras: m.atras }); });
+  M.forEach(function (m) { for (var i = 0; i < m.n; i++) { var l = m.n > 1 ? (i ? 1 : -1) : 0; P.push({ x: m.x + l * m.sep * m.k, y: m.y - m.sube * m.k, w: m.w * m.k, z: m.z, atras: m.atras, cx: l * (m.cs - m.sep) * m.k, cy: (m.sube - m.pie) * m.k, cw: m.cw * m.k * (l ? 1 : 1.4), ch: m.ch * m.k, giro: l * -2 }); } });
   return P;
 }
 // Recorte de cada mueble en la imagen de 1920x1080: izquierda, arriba y ancho, medidos desde el centro de la mesa en el suelo.
@@ -192,6 +192,16 @@ function montar(M) {
     var v = el('i', 'llama'); v.style.cssText = 'left:' + m.x + 'px;top:' + (m.y - m.velas * m.k) + 'px;z-index:' + (m.z + 2) + ';transform:scale(' + m.k * (m.atras ? .76 : 1) + ');animation-delay:-' + (j * .7).toFixed(1) + 's'; $('mesitas').appendChild(v);
   });
 }
+// El nombre ocupa la tarjetita entera: en una línea o, si así sale más grande, en dos.
+var regla = null;
+function rotular(e, t, w, h) {
+  regla = regla || Caras.lienzo(1, 1).getContext('2d'); regla.font = '900 100px Montserrat, sans-serif';
+  var mide = function (x) { return Math.max(1, regla.measureText(x).width / 100); }, W = w * .88, mejor = [Math.min(h * .62, W / mide(t)), t];
+  for (var i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1)) {
+    var a = t.slice(0, i), b = t.slice(i + 1), c = Math.min(h * .43, W / Math.max(mide(a), mide(b))); if (c > mejor[0]) mejor = [c, a + '\n' + b];
+  }
+  e.textContent = mejor[1]; e.style.fontSize = mejor[0].toFixed(1) + 'px';
+}
 function sentar() {
   var g = $('gradas'), M = mesas(llegada.length), P = plazas(M), N = P.length, sitio = []; llegada.forEach(function (k, i) { sitio[i % N] = k; });
   montar(M);
@@ -200,18 +210,17 @@ function sentar() {
   P.forEach(function (p, i) {
     var s = g.children[i], dev = sitio[i], o = s.children[0], F = dev && fotos[dev], fuera = dev && entradas.indexOf(dev) >= 0;
     var sello = F && imagenes[dev] ? dev + F.id : ''; s.dataset.dev = dev || '';
-    s.style.left = p.x + 'px'; s.style.top = p.y + 'px'; s.style.setProperty('--w', p.w + 'px'); s.style.setProperty('--z', p.z); s.classList.toggle('atras', !!p.atras); s.classList.toggle('lado', p.z === 1);
+    s.style.left = p.x + 'px'; s.style.top = p.y + 'px'; s.style.setProperty('--w', p.w + 'px'); s.style.setProperty('--z', p.z); s.classList.toggle('atras', !!p.atras); s.style.setProperty('--cx', p.cx + 'px'); s.style.setProperty('--cy', p.cy + 'px'); s.style.setProperty('--cw', p.cw + 'px'); s.style.setProperty('--ch', p.ch + 'px'); s.style.setProperty('--giro', p.giro + 'deg');
     if (o.dataset.sello !== sello) { o.dataset.sello = sello; o.textContent = ''; if (sello) o.appendChild(figura(dev)); s.classList.toggle('con', !!(sello && cabezas[dev])); }
-    s.classList.toggle('vacia', !sello || fuera); s.children[1].textContent = F && !fuera ? F.n : '';
+    s.classList.toggle('vacia', !sello || fuera); rotular(s.children[1], F && !fuera ? F.n : '', p.cw, p.ch);
   });
   marcar(); pintarCuenta(); entrar();
 }
-// Tarjeta encendida: esa persona tiene una canción en la ruleta. Debajo del nombre, las que ya ha cantado.
+// Tarjeta encendida: esa persona tiene una canción en la ruleta.
 function marcar() {
   Array.prototype.forEach.call($('gradas').children, function (s) {
-    var d = s.dataset.dev, c = cantadas[d] || 0;
+    var d = s.dataset.dev;
     s.classList.toggle('luz', !!d && cola.some(function (p) { return p.dev === d || p.con === d; }));
-    s.children[1].dataset.n = d && fotos[d] ? c + (c === 1 ? ' cantada' : ' cantadas') : '';
   });
 }
 function entrar() {
@@ -286,7 +295,7 @@ function luegoPublicar() { clearTimeout(pend); pend = setTimeout(publicar, 150);
 function publicar() {
   if (modo === 'inicio' || dormida) return;
   hechas = hechas.slice(-200); n = Math.max(Date.now(), n + 1);
-  var e = { tele: tele, n: n, modo: modo, entrada: presentando, ahora: ahora, cola: cola, hechas: hechas, cantadas: cantadas, empezado: empezado, visto: visto, dueto: dueto, auto: auto, fotos: {} };
+  var e = { tele: tele, n: n, modo: modo, entrada: presentando, ahora: ahora, cola: cola, hechas: hechas, empezado: empezado, visto: visto, dueto: dueto, auto: auto, fotos: {} };
   Object.keys(fotos).forEach(function (k) { e.fotos[k] = { f: fotos[k].id, n: fotos[k].n }; });
   guardar('tele', e); red.enviar('estado', e, true);
 }
@@ -627,7 +636,6 @@ function terminar(entera) {
   if (ytListo) yt.stopVideo();
   if (ahora === SORPRESA) { ahora = null; dueto = true; telon(); publicar(); return; }
   var p = ahora; if (p) hechas.push(p.id);
-  if (entera === true && p) [p.dev, p.con].forEach(function (d) { if (d) cantadas[d] = (cantadas[d] || 0) + 1; });
   if (entera === true && p) { ahora = null; aplaudir(p); } else esperar();
   publicar();
 }
@@ -689,7 +697,7 @@ document.addEventListener('keydown', function (e) {
   var i = b.indexOf(document.activeElement);
   if (d) { b[(i + d + b.length) % b.length].focus(); e.preventDefault(); } else if (e.key === 'Enter' && i < 0) { b[0].focus(); b[0].click(); e.preventDefault(); }
 });
-if (document.fonts && document.fonts.load) document.fonts.load('900 40px Montserrat').then(function () { if (modo === 'espera') dibujar(); }, function () {});
+if (document.fonts && document.fonts.load) document.fonts.load('900 40px Montserrat').then(function () { if (modo === 'espera') dibujar(); sentar(); }, function () {});
 var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 // El club mide siempre 1920x1080 y se ajusta a la pantalla.
 // innerWidth no vale: en Android crece con lo que se sale de la pantalla. Se toma lo que se ve de verdad.
